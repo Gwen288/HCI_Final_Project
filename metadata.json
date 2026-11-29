@@ -1,0 +1,8 @@
+{
+  "name": "Remix Trailbound",
+  "description": "A modern 2D mobile-first walking adventure RPG where real-world steps power Energy Cells, XP, combat, and four-stage character evolution.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

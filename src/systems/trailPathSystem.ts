@@ -1,0 +1,1536 @@
+import { ObstacleDef, TrailNode, TrailNodeType, TrailRhythmKind } from '../types/game';
+
+/**
+ * Trailbound Geographical Path-Following, Terrain & Camera System
+ * ----------------------------------------------------------------
+ * One unified coordinate & spline system shared by:
+ *   1. Character walking along curves, bridges, stairs, ledges, and courtyards
+ *   2. Obstacle, enemy, cover, chest, and campfire placement strictly inside walkable widths
+ *   3. Jump trajectories & landing spots locked onto the continuing path spline
+ *   4. Arc-length & terrain-paced journey intervals across all 16 connected zones
+ */
+
+export type TrailMovementState =
+  | 'idle'
+  | 'walking'
+  | 'turning'
+  | 'approaching_obstacle'
+  | 'interacting'
+  | 'encounter_transition'
+  | 'retreating'
+  | 'journey_complete';
+
+export type ForegroundParallaxTheme = 'forest' | 'cavern' | 'ruins' | 'highlands';
+
+export type TrailTerrainType = 'trail' | 'bridge' | 'stairs' | 'ledge' | 'courtyard';
+
+export interface TrailRoutePoint {
+  xPct: number;
+  bottomPct: number;
+  scale: number;
+  /** Half-width of the walkable surface at this point in % of 16:9 canvas width. */
+  halfWidthPct?: number;
+  /** Geographical surface type for footing, stride cadence & obstacle sizing. */
+  terrain?: TrailTerrainType;
+}
+
+export interface EnvironmentSectionDef {
+  sectionIndex: 0 | 1 | 2 | 3;
+  id: string;
+  name: string;
+  subtitle: string;
+  imageSrc: string;
+  tStart: number;
+  tEnd: number;
+  localTStart: number;
+  localTEnd: number;
+  waypoints: TrailRoutePoint[];
+  baseCameraZoom: number;
+  screenAnchorX: number;
+  screenAnchorY: number;
+  aheadOffsetT: number;
+  foregroundTheme: ForegroundParallaxTheme;
+}
+
+export interface TrailRouteConfig {
+  regionName: string;
+  waypoints: TrailRoutePoint[];
+  baseCameraZoom: number;
+  screenAnchorX: number;
+  screenAnchorY: number;
+  aheadOffsetT: number;
+}
+
+export interface TrailSample {
+  t: number;
+  localT: number;
+  xPct: number;
+  bottomPct: number;
+  scale: number;
+  halfWidthPct: number;
+  terrain: TrailTerrainType;
+  tangentDx: number;
+  tangentDy: number;
+  facing: 'right' | 'left';
+  /** Subtle upward/sideways posture tilt (-6..6 deg) matching slope climb & bends. */
+  slopeTiltDeg: number;
+  sectionIndex: 0 | 1 | 2 | 3;
+  sectionId: string;
+  sectionName: string;
+  sectionImageSrc: string;
+  sectionZoom: number;
+  sectionScreenAnchorX: number;
+  sectionScreenAnchorY: number;
+}
+
+export interface TrailCameraState {
+  worldWidthPx: number;
+  worldHeightPx: number;
+  offsetX: number;
+  offsetY: number;
+  zoom: number;
+  /** Normalized horizontal camera pan ratio (0..1) for parallax layers. */
+  panProgressX: number;
+  /** Normalized vertical camera pan ratio (0..1) for parallax layers. */
+  panProgressY: number;
+}
+
+export interface ObstacleInteractionPose {
+  dxPct: number;
+  jumpPx: number;
+  rotateDeg: number;
+  weaponAngleDelta: number;
+  stridePhase: number;
+  impactBurst: boolean;
+}
+
+const REGION_0_ENTRANCE_ART =
+  '/assets/aistudio/Enchanted_Forest_Crystal_Path-1_696edf27.png';
+const REGION_0_BRIDGE_ART =
+  '/src/assets/images/wilds_stream_bridge_1795864479075.jpg';
+const REGION_0_CLEARING_ART =
+  '/src/assets/images/wilds_clearing_shrine_1795864479701.jpg';
+
+const REGION_1_ENTRANCE_ART =
+  '/assets/aistudio/Crystal_Hollow__Glowing_Cavern_Stream-2_533242c9.png';
+const REGION_1_BRIDGE_ART =
+  '/src/assets/images/cavern_stone_bridge_ruins_1795864480796.jpg';
+
+const REGION_2_ENTRANCE_ART =
+  '/assets/aistudio/Sunset_Ruins_with_Crystal_Shards-3_539ee674.png';
+const REGION_2_COURTYARD_ART =
+  '/src/assets/images/ruins_courtyard_archway_1795864480835.jpg';
+
+const REGION_3_ENTRANCE_ART =
+  '/assets/aistudio/Celestial_Ruins_Above_the_Clouds-4_0f92e606.png';
+const REGION_3_PASS_ART =
+  '/src/assets/images/highlands_grassy_pass_1795864482219.jpg';
+const REGION_3_SANCTUARY_ART =
+  '/src/assets/images/highlands_crown_sanctuary_1795864482758.jpg';
+
+const REGION_0_BRIDGE_WAYPOINTS: TrailRoutePoint[] = [
+  { xPct: 41.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 6.5, terrain: 'trail' },
+  { xPct: 41.2, bottomPct: 11.0, scale: 0.92, halfWidthPct: 5.8, terrain: 'trail' },
+  { xPct: 42.0, bottomPct: 18.5, scale: 0.85, halfWidthPct: 4.8, terrain: 'trail' },
+  { xPct: 46.5, bottomPct: 25.5, scale: 0.79, halfWidthPct: 3.4, terrain: 'bridge' },
+  { xPct: 56.0, bottomPct: 29.2, scale: 0.75, halfWidthPct: 3.4, terrain: 'bridge' },
+  { xPct: 66.5, bottomPct: 31.8, scale: 0.7, halfWidthPct: 3.4, terrain: 'bridge' },
+  { xPct: 72.2, bottomPct: 36.0, scale: 0.64, halfWidthPct: 3.2, terrain: 'trail' },
+  { xPct: 75.0, bottomPct: 42.0, scale: 0.58, halfWidthPct: 2.8, terrain: 'trail' },
+];
+
+const REGION_1_ENTRANCE_WAYPOINTS: TrailRoutePoint[] = [
+  { xPct: 51.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 8.0, terrain: 'ledge' },
+  { xPct: 60.5, bottomPct: 9.5, scale: 0.92, halfWidthPct: 7.2, terrain: 'ledge' },
+  { xPct: 65.5, bottomPct: 15.0, scale: 0.84, halfWidthPct: 6.2, terrain: 'ledge' },
+  { xPct: 65.0, bottomPct: 20.8, scale: 0.76, halfWidthPct: 5.0, terrain: 'ledge' },
+  { xPct: 62.5, bottomPct: 24.8, scale: 0.69, halfWidthPct: 4.0, terrain: 'ledge' },
+  { xPct: 65.5, bottomPct: 27.8, scale: 0.63, halfWidthPct: 3.6, terrain: 'ledge' },
+  { xPct: 71.0, bottomPct: 30.5, scale: 0.58, halfWidthPct: 3.2, terrain: 'ledge' },
+];
+
+const REGION_1_BRIDGE_WAYPOINTS: TrailRoutePoint[] = [
+  { xPct: 9.5, bottomPct: 7.5, scale: 1.0, halfWidthPct: 6.8, terrain: 'ledge' },
+  { xPct: 18.5, bottomPct: 14.8, scale: 0.92, halfWidthPct: 5.8, terrain: 'ledge' },
+  { xPct: 27.5, bottomPct: 23.5, scale: 0.84, halfWidthPct: 4.6, terrain: 'ledge' },
+  { xPct: 33.5, bottomPct: 33.5, scale: 0.78, halfWidthPct: 3.8, terrain: 'stairs' },
+  { xPct: 39.5, bottomPct: 41.5, scale: 0.73, halfWidthPct: 3.2, terrain: 'bridge' },
+  { xPct: 47.5, bottomPct: 46.2, scale: 0.69, halfWidthPct: 3.0, terrain: 'bridge' },
+  { xPct: 56.0, bottomPct: 48.0, scale: 0.66, halfWidthPct: 3.0, terrain: 'bridge' },
+  { xPct: 64.5, bottomPct: 47.2, scale: 0.63, halfWidthPct: 3.3, terrain: 'bridge' },
+  { xPct: 73.0, bottomPct: 49.5, scale: 0.6, halfWidthPct: 4.0, terrain: 'courtyard' },
+  { xPct: 81.5, bottomPct: 53.5, scale: 0.57, halfWidthPct: 3.5, terrain: 'stairs' },
+  { xPct: 87.5, bottomPct: 57.2, scale: 0.54, halfWidthPct: 3.0, terrain: 'stairs' },
+];
+
+const REGION_2_COURTYARD_WAYPOINTS: TrailRoutePoint[] = [
+  { xPct: 49.0, bottomPct: 4.0, scale: 1.0, halfWidthPct: 9.0, terrain: 'courtyard' },
+  { xPct: 53.5, bottomPct: 11.0, scale: 0.9, halfWidthPct: 7.8, terrain: 'courtyard' },
+  { xPct: 56.5, bottomPct: 17.2, scale: 0.82, halfWidthPct: 6.5, terrain: 'courtyard' },
+  { xPct: 59.2, bottomPct: 22.0, scale: 0.74, halfWidthPct: 5.2, terrain: 'courtyard' },
+  { xPct: 62.5, bottomPct: 25.2, scale: 0.67, halfWidthPct: 4.4, terrain: 'courtyard' },
+  { xPct: 67.2, bottomPct: 27.2, scale: 0.61, halfWidthPct: 4.2, terrain: 'courtyard' },
+];
+
+const REGION_3_PASS_WAYPOINTS: TrailRoutePoint[] = [
+  { xPct: 11.5, bottomPct: 4.5, scale: 1.0, halfWidthPct: 6.2, terrain: 'stairs' },
+  { xPct: 19.0, bottomPct: 10.8, scale: 0.91, halfWidthPct: 5.6, terrain: 'stairs' },
+  { xPct: 26.5, bottomPct: 17.2, scale: 0.84, halfWidthPct: 4.8, terrain: 'ledge' },
+  { xPct: 35.0, bottomPct: 23.2, scale: 0.78, halfWidthPct: 4.2, terrain: 'trail' },
+  { xPct: 45.0, bottomPct: 28.2, scale: 0.73, halfWidthPct: 4.0, terrain: 'trail' },
+  { xPct: 56.5, bottomPct: 33.8, scale: 0.68, halfWidthPct: 3.8, terrain: 'trail' },
+  { xPct: 66.5, bottomPct: 38.8, scale: 0.64, halfWidthPct: 3.5, terrain: 'trail' },
+  { xPct: 75.5, bottomPct: 43.8, scale: 0.6, halfWidthPct: 3.2, terrain: 'stairs' },
+  { xPct: 78.5, bottomPct: 48.5, scale: 0.57, halfWidthPct: 3.0, terrain: 'stairs' },
+  { xPct: 81.5, bottomPct: 54.5, scale: 0.54, halfWidthPct: 2.8, terrain: 'stairs' },
+];
+
+export const REGION_SECTIONS: Record<
+  0 | 1 | 2 | 3,
+  [
+    EnvironmentSectionDef,
+    EnvironmentSectionDef,
+    EnvironmentSectionDef,
+    EnvironmentSectionDef,
+  ]
+> = {
+  // =========================================================================
+  // REALM I — Whispering Mossvale (Whispering Wilds)
+  // =========================================================================
+  0: [
+    {
+      sectionIndex: 0,
+      id: 'wilds_entrance',
+      name: 'Forest Entrance',
+      subtitle: 'Sunlit Woodland Gate',
+      imageSrc: REGION_0_ENTRANCE_ART,
+      tStart: 0.0,
+      tEnd: 0.25,
+      localTStart: 0.0,
+      localTEnd: 1.0,
+      waypoints: [
+        { xPct: 55.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 8.0, terrain: 'trail' },
+        { xPct: 61.0, bottomPct: 10.0, scale: 0.92, halfWidthPct: 7.2, terrain: 'trail' },
+        { xPct: 59.5, bottomPct: 16.5, scale: 0.85, halfWidthPct: 6.2, terrain: 'trail' },
+        { xPct: 54.0, bottomPct: 22.5, scale: 0.77, halfWidthPct: 5.0, terrain: 'trail' },
+        { xPct: 47.5, bottomPct: 27.5, scale: 0.69, halfWidthPct: 4.2, terrain: 'trail' },
+        { xPct: 42.5, bottomPct: 31.5, scale: 0.62, halfWidthPct: 3.4, terrain: 'trail' },
+      ],
+      baseCameraZoom: 1.24,
+      screenAnchorX: 0.45,
+      screenAnchorY: 0.76,
+      aheadOffsetT: 0.046,
+      foregroundTheme: 'forest',
+    },
+    {
+      sectionIndex: 1,
+      id: 'wilds_woodland_trail',
+      name: 'Narrow Woodland Trail',
+      subtitle: 'Creekbank Dirt Path',
+      imageSrc: REGION_0_BRIDGE_ART,
+      tStart: 0.25,
+      tEnd: 0.5,
+      localTStart: 0.0,
+      localTEnd: 0.42,
+      waypoints: REGION_0_BRIDGE_WAYPOINTS,
+      baseCameraZoom: 1.28,
+      screenAnchorX: 0.42,
+      screenAnchorY: 0.77,
+      aheadOffsetT: 0.044,
+      foregroundTheme: 'forest',
+    },
+    {
+      sectionIndex: 2,
+      id: 'wilds_stream_bridge',
+      name: 'Wooden Stream Bridge',
+      subtitle: 'Sparkling Brook Crossing',
+      imageSrc: REGION_0_BRIDGE_ART,
+      tStart: 0.5,
+      tEnd: 0.75,
+      localTStart: 0.42,
+      localTEnd: 1.0,
+      waypoints: REGION_0_BRIDGE_WAYPOINTS,
+      baseCameraZoom: 1.32,
+      screenAnchorX: 0.44,
+      screenAnchorY: 0.76,
+      aheadOffsetT: 0.044,
+      foregroundTheme: 'forest',
+    },
+    {
+      sectionIndex: 3,
+      id: 'wilds_clearing_shrine',
+      name: 'Open Clearing & Glade',
+      subtitle: 'Mossvale Waystone Arch',
+      imageSrc: REGION_0_CLEARING_ART,
+      tStart: 0.75,
+      tEnd: 1.0,
+      localTStart: 0.0,
+      localTEnd: 1.0,
+      waypoints: [
+        { xPct: 49.5, bottomPct: 4.0, scale: 1.0, halfWidthPct: 8.5, terrain: 'trail' },
+        { xPct: 59.5, bottomPct: 11.0, scale: 0.91, halfWidthPct: 7.2, terrain: 'trail' },
+        { xPct: 63.2, bottomPct: 16.5, scale: 0.84, halfWidthPct: 5.8, terrain: 'trail' },
+        { xPct: 55.5, bottomPct: 22.0, scale: 0.77, halfWidthPct: 5.2, terrain: 'trail' },
+        { xPct: 45.8, bottomPct: 28.0, scale: 0.7, halfWidthPct: 4.2, terrain: 'trail' },
+        { xPct: 54.5, bottomPct: 35.0, scale: 0.64, halfWidthPct: 4.0, terrain: 'trail' },
+        { xPct: 62.5, bottomPct: 40.5, scale: 0.59, halfWidthPct: 3.8, terrain: 'stairs' },
+        { xPct: 67.2, bottomPct: 44.5, scale: 0.55, halfWidthPct: 3.5, terrain: 'stairs' },
+      ],
+      baseCameraZoom: 1.26,
+      screenAnchorX: 0.45,
+      screenAnchorY: 0.76,
+      aheadOffsetT: 0.042,
+      foregroundTheme: 'forest',
+    },
+  ],
+
+  // =========================================================================
+  // REALM II — Sunken Lantern Marsh (Mossbridge / Crystal Hollow)
+  // =========================================================================
+  1: [
+    {
+      sectionIndex: 0,
+      id: 'cavern_entrance',
+      name: 'Crystal Hollow Entrance',
+      subtitle: 'Carved Stream Bank',
+      imageSrc: REGION_1_ENTRANCE_ART,
+      tStart: 0.0,
+      tEnd: 0.25,
+      localTStart: 0.0,
+      localTEnd: 0.48,
+      waypoints: REGION_1_ENTRANCE_WAYPOINTS,
+      baseCameraZoom: 1.26,
+      screenAnchorX: 0.47,
+      screenAnchorY: 0.77,
+      aheadOffsetT: 0.045,
+      foregroundTheme: 'cavern',
+    },
+    {
+      sectionIndex: 1,
+      id: 'cavern_damp_ledge',
+      name: 'Damp Crystal Ledge',
+      subtitle: 'Luminous Underground Bank',
+      imageSrc: REGION_1_ENTRANCE_ART,
+      tStart: 0.25,
+      tEnd: 0.5,
+      localTStart: 0.48,
+      localTEnd: 1.0,
+      waypoints: REGION_1_ENTRANCE_WAYPOINTS,
+      baseCameraZoom: 1.36,
+      screenAnchorX: 0.46,
+      screenAnchorY: 0.76,
+      aheadOffsetT: 0.044,
+      foregroundTheme: 'cavern',
+    },
+    {
+      sectionIndex: 2,
+      id: 'cavern_stone_bridge',
+      name: 'Ancient Stone Bridge',
+      subtitle: 'Spanning the Glowing Stream',
+      imageSrc: REGION_1_BRIDGE_ART,
+      tStart: 0.5,
+      tEnd: 0.75,
+      localTStart: 0.0,
+      localTEnd: 0.72,
+      waypoints: REGION_1_BRIDGE_WAYPOINTS,
+      baseCameraZoom: 1.34,
+      screenAnchorX: 0.42,
+      screenAnchorY: 0.76,
+      aheadOffsetT: 0.042,
+      foregroundTheme: 'cavern',
+    },
+    {
+      sectionIndex: 3,
+      id: 'cavern_misty_ruins',
+      name: 'Misty Cavern Ruins',
+      subtitle: 'Golden Exit Archway',
+      imageSrc: REGION_1_BRIDGE_ART,
+      tStart: 0.75,
+      tEnd: 1.0,
+      localTStart: 0.72,
+      localTEnd: 1.0,
+      waypoints: REGION_1_BRIDGE_WAYPOINTS,
+      baseCameraZoom: 1.38,
+      screenAnchorX: 0.44,
+      screenAnchorY: 0.76,
+      aheadOffsetT: 0.042,
+      foregroundTheme: 'cavern',
+    },
+  ],
+
+  // =========================================================================
+  // REALM III — Windcarved Sandstone Ridge (Emberfall Ruins)
+  // =========================================================================
+  2: [
+    {
+      sectionIndex: 0,
+      id: 'ruins_entrance',
+      name: 'Ruined Entrance',
+      subtitle: 'Sunlit Aqueduct Plaza',
+      imageSrc: REGION_2_ENTRANCE_ART,
+      tStart: 0.0,
+      tEnd: 0.25,
+      localTStart: 0.0,
+      localTEnd: 1.0,
+      waypoints: [
+        { xPct: 50.5, bottomPct: 4.0, scale: 1.0, halfWidthPct: 9.5, terrain: 'courtyard' },
+        { xPct: 55.0, bottomPct: 10.5, scale: 0.91, halfWidthPct: 8.5, terrain: 'courtyard' },
+        { xPct: 60.0, bottomPct: 16.5, scale: 0.83, halfWidthPct: 7.2, terrain: 'courtyard' },
+        { xPct: 64.5, bottomPct: 21.2, scale: 0.74, halfWidthPct: 5.8, terrain: 'courtyard' },
+        { xPct: 67.5, bottomPct: 24.8, scale: 0.66, halfWidthPct: 4.5, terrain: 'courtyard' },
+      ],
+      baseCameraZoom: 1.24,
+      screenAnchorX: 0.44,
+      screenAnchorY: 0.77,
+      aheadOffsetT: 0.046,
+      foregroundTheme: 'ruins',
+    },
+    {
+      sectionIndex: 1,
+      id: 'ruins_broken_road',
+      name: 'Broken Stone Road',
+      subtitle: 'Fallen Column Causeway',
+      imageSrc: REGION_2_COURTYARD_ART,
+      tStart: 0.25,
+      tEnd: 0.5,
+      localTStart: 0.0,
+      localTEnd: 0.38,
+      waypoints: REGION_2_COURTYARD_WAYPOINTS,
+      baseCameraZoom: 1.26,
+      screenAnchorX: 0.44,
+      screenAnchorY: 0.77,
+      aheadOffsetT: 0.044,
+      foregroundTheme: 'ruins',
+    },
+    {
+      sectionIndex: 2,
+      id: 'ruins_collapsed_courtyard',
+      name: 'Collapsed Courtyard',
+      subtitle: 'Vine-Draped Terrace',
+      imageSrc: REGION_2_COURTYARD_ART,
+      tStart: 0.5,
+      tEnd: 0.75,
+      localTStart: 0.38,
+      localTEnd: 0.72,
+      waypoints: REGION_2_COURTYARD_WAYPOINTS,
+      baseCameraZoom: 1.34,
+      screenAnchorX: 0.44,
+      screenAnchorY: 0.77,
+      aheadOffsetT: 0.044,
+      foregroundTheme: 'ruins',
+    },
+    {
+      sectionIndex: 3,
+      id: 'ruins_stone_archway',
+      name: 'Sunset Stone Archway',
+      subtitle: 'Canyon Overlook Gate',
+      imageSrc: REGION_2_COURTYARD_ART,
+      tStart: 0.75,
+      tEnd: 1.0,
+      localTStart: 0.72,
+      localTEnd: 1.0,
+      waypoints: REGION_2_COURTYARD_WAYPOINTS,
+      baseCameraZoom: 1.4,
+      screenAnchorX: 0.45,
+      screenAnchorY: 0.76,
+      aheadOffsetT: 0.042,
+      foregroundTheme: 'ruins',
+    },
+  ],
+
+  // =========================================================================
+  // REALM IV — Starfall Summit (Moonveil Highlands)
+  // =========================================================================
+  3: [
+    {
+      sectionIndex: 0,
+      id: 'highlands_entrance',
+      name: 'Highland Cliff Entrance',
+      subtitle: 'Cobblestone Cloud Overlook',
+      imageSrc: REGION_3_ENTRANCE_ART,
+      tStart: 0.0,
+      tEnd: 0.25,
+      localTStart: 0.0,
+      localTEnd: 1.0,
+      waypoints: [
+        { xPct: 10.5, bottomPct: 4.0, scale: 1.0, halfWidthPct: 6.2, terrain: 'ledge' },
+        { xPct: 16.5, bottomPct: 9.2, scale: 0.92, halfWidthPct: 5.6, terrain: 'ledge' },
+        { xPct: 22.0, bottomPct: 14.2, scale: 0.84, halfWidthPct: 5.0, terrain: 'ledge' },
+        { xPct: 27.5, bottomPct: 17.6, scale: 0.76, halfWidthPct: 4.4, terrain: 'ledge' },
+        { xPct: 32.5, bottomPct: 18.5, scale: 0.7, halfWidthPct: 3.6, terrain: 'ledge' },
+      ],
+      baseCameraZoom: 1.48,
+      screenAnchorX: 0.36,
+      screenAnchorY: 0.78,
+      aheadOffsetT: 0.046,
+      foregroundTheme: 'highlands',
+    },
+    {
+      sectionIndex: 1,
+      id: 'highlands_grassy_trail',
+      name: 'Grassy Highland Trail',
+      subtitle: 'Skyward Meadow Ridge',
+      imageSrc: REGION_3_PASS_ART,
+      tStart: 0.25,
+      tEnd: 0.5,
+      localTStart: 0.0,
+      localTEnd: 0.44,
+      waypoints: REGION_3_PASS_WAYPOINTS,
+      baseCameraZoom: 1.36,
+      screenAnchorX: 0.4,
+      screenAnchorY: 0.77,
+      aheadOffsetT: 0.044,
+      foregroundTheme: 'highlands',
+    },
+    {
+      sectionIndex: 2,
+      id: 'highlands_misty_pass',
+      name: 'Misty Mountain Pass',
+      subtitle: 'Twin Monolith Ascent',
+      imageSrc: REGION_3_PASS_ART,
+      tStart: 0.5,
+      tEnd: 0.75,
+      localTStart: 0.44,
+      localTEnd: 1.0,
+      waypoints: REGION_3_PASS_WAYPOINTS,
+      baseCameraZoom: 1.38,
+      screenAnchorX: 0.44,
+      screenAnchorY: 0.76,
+      aheadOffsetT: 0.042,
+      foregroundTheme: 'highlands',
+    },
+    {
+      sectionIndex: 3,
+      id: 'highlands_crown_sanctuary',
+      name: 'Crown Sanctuary Summit',
+      subtitle: 'Starlit Waystone Arch',
+      imageSrc: REGION_3_SANCTUARY_ART,
+      tStart: 0.75,
+      tEnd: 1.0,
+      localTStart: 0.0,
+      localTEnd: 1.0,
+      waypoints: [
+        { xPct: 12.0, bottomPct: 4.5, scale: 1.0, halfWidthPct: 6.2, terrain: 'bridge' },
+        { xPct: 24.5, bottomPct: 11.8, scale: 0.91, halfWidthPct: 5.6, terrain: 'bridge' },
+        { xPct: 37.0, bottomPct: 18.2, scale: 0.83, halfWidthPct: 4.8, terrain: 'bridge' },
+        { xPct: 46.0, bottomPct: 25.8, scale: 0.75, halfWidthPct: 5.2, terrain: 'courtyard' },
+        { xPct: 54.5, bottomPct: 33.2, scale: 0.67, halfWidthPct: 5.8, terrain: 'courtyard' },
+        { xPct: 63.0, bottomPct: 40.2, scale: 0.6, halfWidthPct: 4.4, terrain: 'courtyard' },
+        { xPct: 68.5, bottomPct: 44.5, scale: 0.56, halfWidthPct: 3.6, terrain: 'courtyard' },
+      ],
+      baseCameraZoom: 1.34,
+      screenAnchorX: 0.42,
+      screenAnchorY: 0.77,
+      aheadOffsetT: 0.042,
+      foregroundTheme: 'highlands',
+    },
+  ],
+};
+
+// Backwards-compatible summary route map referencing each region's entrance configuration
+export const REGION_TRAIL_ROUTES: Record<0 | 1 | 2 | 3, TrailRouteConfig> = {
+  0: {
+    regionName: 'Whispering Mossvale',
+    waypoints: REGION_SECTIONS[0][0].waypoints,
+    baseCameraZoom: REGION_SECTIONS[0][0].baseCameraZoom,
+    screenAnchorX: REGION_SECTIONS[0][0].screenAnchorX,
+    screenAnchorY: REGION_SECTIONS[0][0].screenAnchorY,
+    aheadOffsetT: REGION_SECTIONS[0][0].aheadOffsetT,
+  },
+  1: {
+    regionName: 'Sunken Lantern Marsh',
+    waypoints: REGION_SECTIONS[1][0].waypoints,
+    baseCameraZoom: REGION_SECTIONS[1][0].baseCameraZoom,
+    screenAnchorX: REGION_SECTIONS[1][0].screenAnchorX,
+    screenAnchorY: REGION_SECTIONS[1][0].screenAnchorY,
+    aheadOffsetT: REGION_SECTIONS[1][0].aheadOffsetT,
+  },
+  2: {
+    regionName: 'Windcarved Sandstone Ridge',
+    waypoints: REGION_SECTIONS[2][0].waypoints,
+    baseCameraZoom: REGION_SECTIONS[2][0].baseCameraZoom,
+    screenAnchorX: REGION_SECTIONS[2][0].screenAnchorX,
+    screenAnchorY: REGION_SECTIONS[2][0].screenAnchorY,
+    aheadOffsetT: REGION_SECTIONS[2][0].aheadOffsetT,
+  },
+  3: {
+    regionName: 'Starfall Summit',
+    waypoints: REGION_SECTIONS[3][0].waypoints,
+    baseCameraZoom: REGION_SECTIONS[3][0].baseCameraZoom,
+    screenAnchorX: REGION_SECTIONS[3][0].screenAnchorX,
+    screenAnchorY: REGION_SECTIONS[3][0].screenAnchorY,
+    aheadOffsetT: REGION_SECTIONS[3][0].aheadOffsetT,
+  },
+};
+
+export function getSectionAtGlobalT(
+  locationIndex: 0 | 1 | 2 | 3,
+  globalT: number
+): EnvironmentSectionDef {
+  const sections = REGION_SECTIONS[locationIndex];
+  const clamped = Math.max(0, Math.min(1, globalT));
+  for (let i = 0; i < sections.length; i++) {
+    const s = sections[i];
+    if (clamped < s.tEnd || i === sections.length - 1) {
+      return s;
+    }
+  }
+  return sections[0];
+}
+
+export function getSectionForNodeCursor(
+  locationIndex: 0 | 1 | 2 | 3,
+  nodeCursor: number,
+  totalNodes = 8
+): EnvironmentSectionDef {
+  return getSectionAtGlobalT(locationIndex, nodeCursorToPathT(nodeCursor, totalNodes));
+}
+
+function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): number {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (
+    0.5 *
+    (2 * p1 +
+      (-p0 + p2) * t +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+  );
+}
+
+function sampleRawPoint(
+  pts: TrailRoutePoint[],
+  t: number
+): {
+  xPct: number;
+  bottomPct: number;
+  scale: number;
+  halfWidthPct: number;
+  terrain: TrailTerrainType;
+} {
+  const clamped = Math.max(0, Math.min(1, t));
+  const segCount = pts.length - 1;
+  const scaled = clamped * segCount;
+  const idx = Math.min(segCount - 1, Math.floor(scaled));
+  const localT = scaled - idx;
+
+  const p0 = pts[Math.max(0, idx - 1)];
+  const p1 = pts[idx];
+  const p2 = pts[Math.min(segCount, idx + 1)];
+  const p3 = pts[Math.min(segCount, idx + 2)];
+
+  const hw1 = p1.halfWidthPct ?? 5.5;
+  const hw2 = p2.halfWidthPct ?? 5.5;
+  const terrain =
+    localT < 0.5 ? p1.terrain ?? 'trail' : p2.terrain ?? p1.terrain ?? 'trail';
+
+  return {
+    xPct: catmullRom(p0.xPct, p1.xPct, p2.xPct, p3.xPct, localT),
+    bottomPct: catmullRom(p0.bottomPct, p1.bottomPct, p2.bottomPct, p3.bottomPct, localT),
+    scale: Math.max(0.54, catmullRom(p0.scale, p1.scale, p2.scale, p3.scale, localT)),
+    halfWidthPct: Math.max(2.6, hw1 + (hw2 - hw1) * localT),
+    terrain,
+  };
+}
+
+/**
+ * Samples the exact position, walkable corridor half-width, terrain type, perspective scale,
+ * tangent direction, facing, and slope lean at normalized global trail progress `t` (0..1).
+ */
+export function sampleRouteAt(
+  locationIndex: 0 | 1 | 2 | 3,
+  t: number
+): TrailSample {
+  const clampedT = Math.max(0, Math.min(1, t));
+  const section = getSectionAtGlobalT(locationIndex, clampedT);
+  const sectionSpan = Math.max(0.001, section.tEnd - section.tStart);
+  const sectionProgress = Math.max(0, Math.min(1, (clampedT - section.tStart) / sectionSpan));
+  const localT =
+    section.localTStart + (section.localTEnd - section.localTStart) * sectionProgress;
+
+  const current = sampleRawPoint(section.waypoints, localT);
+
+  const eps = 0.02;
+  const prev = sampleRawPoint(section.waypoints, Math.max(0, localT - eps));
+  const next = sampleRawPoint(section.waypoints, Math.min(1, localT + eps));
+
+  const tangentDx = next.xPct - prev.xPct;
+  const tangentDy = next.bottomPct - prev.bottomPct;
+
+  const facing: 'right' | 'left' = tangentDx < -0.22 ? 'left' : 'right';
+  const len = Math.hypot(tangentDx, tangentDy) || 1;
+  const climbBias = current.terrain === 'stairs' ? 1.5 : 0;
+  const slopeTiltDeg = Math.max(
+    -5.5,
+    Math.min(5.5, (tangentDx / len) * 3.4 + climbBias)
+  );
+
+  return {
+    t: clampedT,
+    localT,
+    xPct: current.xPct,
+    bottomPct: current.bottomPct,
+    scale: current.scale,
+    halfWidthPct: current.halfWidthPct,
+    terrain: current.terrain,
+    tangentDx,
+    tangentDy,
+    facing,
+    slopeTiltDeg,
+    sectionIndex: section.sectionIndex,
+    sectionId: section.id,
+    sectionName: section.name,
+    sectionImageSrc: section.imageSrc,
+    sectionZoom: section.baseCameraZoom,
+    sectionScreenAnchorX: section.screenAnchorX,
+    sectionScreenAnchorY: section.screenAnchorY,
+  };
+}
+
+/**
+ * Samples slightly ahead along the SAME active section so camera look-ahead leads into bends
+ * without jumping across section artwork boundaries.
+ */
+export function sampleSectionLookAhead(
+  locationIndex: 0 | 1 | 2 | 3,
+  globalT: number,
+  aheadDelta = 0.045
+): TrailSample {
+  const section = getSectionAtGlobalT(locationIndex, globalT);
+  const clampedSameSectionT = Math.min(section.tEnd - 0.004, globalT + aheadDelta);
+  return sampleRouteAt(locationIndex, clampedSameSectionT);
+}
+
+/**
+ * Unified Geographical Node & Leg Mapping across 4 connected sections:
+ *   NODE_CURSOR_T_TABLE[k]      = start/entry `t` for leg k (entering Sections 0,1,2,3 at 0.012, 0.254, 0.504, 0.754!)
+ *   LEG_STOP_T_TABLE[k]         = where the hero halts on the path before node k
+ *   ENCOUNTER_TARGET_T_TABLE[k] = exact path `t` where obstacle/enemy k stands
+ *   OBSTACLE_LANDING_T_TABLE[k] = landing `t` for obstacle k inside the SAME section as stop/target
+ */
+const NODE_CURSOR_T_TABLE = [
+  0.012, 0.155, 0.254, 0.402, 0.504, 0.754, 0.868, 0.936, 0.99,
+] as const;
+
+const LEG_STOP_T_TABLE = [
+  0.105, 0.205, 0.352, 0.448, 0.695, 0.832, 0.901, 0.962,
+] as const;
+
+const ENCOUNTER_TARGET_T_TABLE = [
+  0.132, 0.228, 0.378, 0.472, 0.72, 0.85, 0.919, 0.978,
+] as const;
+
+const OBSTACLE_LANDING_T_TABLE = [
+  0.155, 0.244, 0.402, 0.492, 0.744, 0.868, 0.936, 0.99,
+] as const;
+
+const SECTION_ENTRY_T_TABLE = [0.012, 0.254, 0.504, 0.754] as const;
+
+export function getSectionEntryT(sectionIndex: 0 | 1 | 2 | 3): number {
+  return SECTION_ENTRY_T_TABLE[sectionIndex];
+}
+
+export function nodeCursorToPathT(
+  nodeCursor: number,
+  totalNodes = 8,
+  nodes?: TrailNode[]
+): number {
+  if (nodes && nodes.length > 0) {
+    if (nodeCursor >= nodes.length) return 0.99;
+    const idx = Math.max(0, Math.min(nodes.length - 1, Math.round(nodeCursor)));
+    const customStart = nodes[idx]?.startT;
+    if (typeof customStart === 'number' && Number.isFinite(customStart)) {
+      return customStart;
+    }
+  }
+  if (totalNodes === 8) {
+    const idx = Math.max(0, Math.min(8, Math.round(nodeCursor)));
+    return NODE_CURSOR_T_TABLE[idx];
+  }
+  const clamped = Math.max(0, Math.min(totalNodes, nodeCursor));
+  return 0.012 + (clamped / totalNodes) * 0.978;
+}
+
+export function getLegStopT(
+  nodeCursor: number,
+  totalNodes = 8,
+  nodes?: TrailNode[]
+): number {
+  if (nodes && nodes.length > 0) {
+    const idx = Math.max(0, Math.min(nodes.length - 1, Math.round(nodeCursor)));
+    const customStop = nodes[idx]?.stopT;
+    if (typeof customStop === 'number' && Number.isFinite(customStop)) {
+      return customStop;
+    }
+  }
+  if (totalNodes === 8) {
+    const idx = Math.max(0, Math.min(7, Math.round(nodeCursor)));
+    return LEG_STOP_T_TABLE[idx];
+  }
+  return nodeCursorToPathT(Math.min(totalNodes, nodeCursor + 1), totalNodes);
+}
+
+export function getEngagementTargetT(
+  locationIndex: 0 | 1 | 2 | 3,
+  nodeCursor: number,
+  nodes?: TrailNode[]
+): number {
+  if (nodes && nodes.length > 0) {
+    const idx = Math.max(0, Math.min(nodes.length - 1, Math.round(nodeCursor)));
+    const customTarget = nodes[idx]?.targetT;
+    if (typeof customTarget === 'number' && Number.isFinite(customTarget)) {
+      const stopT = getLegStopT(idx, nodes.length, nodes);
+      const section = getSectionAtGlobalT(locationIndex, stopT);
+      return Math.min(section.tEnd - 0.006, Math.max(stopT + 0.008, customTarget));
+    }
+  }
+  const idx = Math.max(0, Math.min(7, Math.round(nodeCursor)));
+  const heroStopT = LEG_STOP_T_TABLE[idx];
+  const section = getSectionAtGlobalT(locationIndex, heroStopT);
+  return Math.min(section.tEnd - 0.006, ENCOUNTER_TARGET_T_TABLE[idx]);
+}
+
+export function getObstacleLandingT(nodeCursor: number, nodes?: TrailNode[]): number {
+  if (nodes && nodes.length > 0) {
+    const idx = Math.max(0, Math.min(nodes.length - 1, Math.round(nodeCursor)));
+    const customLanding = nodes[idx]?.landingT;
+    if (typeof customLanding === 'number' && Number.isFinite(customLanding)) {
+      return customLanding;
+    }
+  }
+  const idx = Math.max(0, Math.min(7, Math.round(nodeCursor)));
+  return OBSTACLE_LANDING_T_TABLE[idx];
+}
+
+export function getNextTrailTargetT(
+  nodeCursor: number,
+  totalNodes = 8,
+  nodes?: TrailNode[]
+): number {
+  return nodeCursorToPathT(Math.min(totalNodes, nodeCursor + 1), totalNodes, nodes);
+}
+
+/**
+ * Lightweight local deterministic PRNG for geographical node distribution.
+ */
+function pathRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const REGION_SECTION_LAYOUT_POOLS: Record<
+  0 | 1 | 2 | 3,
+  readonly [number, number, number, number][]
+> = {
+  // Whispering Wilds: scenic forest entry & grove stretches
+  0: [
+    [1, 3, 2, 2],
+    [2, 2, 1, 3],
+    [1, 2, 2, 3],
+    [2, 3, 1, 2],
+  ],
+  // Crystal Hollow / Mossbridge: keep stone bridge sec 2 light (1-2 nodes), richer shores & cathedral
+  1: [
+    [2, 2, 1, 3],
+    [1, 3, 1, 3],
+    [2, 3, 1, 2],
+    [1, 2, 2, 3],
+  ],
+  // Emberfall Ruins: open courtyards + multi-step climbs
+  2: [
+    [1, 2, 2, 3],
+    [2, 2, 2, 2],
+    [2, 1, 2, 3],
+    [1, 3, 2, 2],
+  ],
+  // Moonveil Highlands: sweeping alpine passes + summit climb
+  3: [
+    [1, 2, 2, 3],
+    [1, 3, 1, 3],
+    [2, 1, 2, 3],
+    [1, 2, 3, 2],
+  ],
+};
+
+export interface NodePathPlacement {
+  startT: number;
+  stopT: number;
+  targetT: number;
+  landingT: number;
+  rhythmKind: TrailRhythmKind;
+}
+
+/**
+ * Generates varied, non-overlapping geographical path coordinates across all 4 sections
+ * of a region so encounters vary rhythmically (longer scenic stretches vs closer threats)
+ * while staying strictly inside calibrated walkable widths & same-section transitions.
+ */
+export function computeVariedLocationTrailCoordinates(
+  runSeed: number,
+  locationIndex: 0 | 1 | 2 | 3,
+  sequence: ReadonlyArray<{ type: TrailNodeType; enemySlot?: 1 | 2 | 3 }>
+): NodePathPlacement[] {
+  const rng = pathRng((runSeed ^ ((locationIndex + 1) * 0x9e3779b1)) >>> 0);
+  const pool = REGION_SECTION_LAYOUT_POOLS[locationIndex];
+  const counts = pool[Math.floor(rng() * pool.length)];
+
+  const placements: NodePathPlacement[] = [];
+  let globalNodeIdx = 0;
+
+  for (let secIdx = 0 as 0 | 1 | 2 | 3; secIdx < 4; secIdx = (secIdx + 1) as 0 | 1 | 2 | 3) {
+    const count = counts[secIdx];
+    const secStart = SECTION_ENTRY_T_TABLE[secIdx];
+    const secEnd = secIdx === 3 ? 0.99 : (secIdx + 1) * 0.25 - 0.008;
+    const totalBudget = secEnd - secStart;
+
+    const minWalk = 0.036;
+    const engageGap = count === 1 ? 0.022 : 0.018;
+    const landGap = count === 1 ? 0.018 : 0.014;
+    const minSlotSpan = minWalk + engageGap + landGap;
+    const extraBudget = Math.max(0, totalBudget - count * minSlotSpan);
+
+    // Create varied non-uniform leg weights (creates genuine contrast between scenic stretches & tighter follows)
+    const rawWeights = Array.from({ length: count }, (_, idx) => {
+      const nodeMeta = sequence[globalNodeIdx + idx];
+      const baseJitter = 0.35 + rng() * 1.45;
+      // Give final Shrine Guardian / solo scenic legs a touch more dramatic approach
+      if (count === 1) return 1.0;
+      if (nodeMeta?.enemySlot === 3) return baseJitter * 1.15;
+      return baseJitter;
+    });
+    const weightSum = rawWeights.reduce((acc, w) => acc + w, 0) || 1;
+
+    let cursorStart = secStart;
+    for (let i = 0; i < count; i++) {
+      const nodeIdx = globalNodeIdx;
+      const isVeryLast = nodeIdx === sequence.length - 1;
+      const share = (rawWeights[i] / weightSum) * extraBudget;
+      const walkSpan = minWalk + share;
+
+      let candidateStop = Number((cursorStart + walkSpan).toFixed(4));
+      const candidateTarget = Number((candidateStop + engageGap).toFixed(4));
+      let candidateLanding = isVeryLast
+        ? 0.99
+        : Number((candidateTarget + landGap).toFixed(4));
+
+      // Keep every stop/target/landing strictly inside this connected section
+      const maxTarget = secEnd - (isVeryLast ? 0.012 : landGap + 0.002);
+      const boundedTarget = Math.min(maxTarget, Math.max(cursorStart + 0.028, candidateTarget));
+      candidateStop = Math.min(boundedTarget - 0.014, candidateStop);
+      candidateStop = Math.max(cursorStart + 0.018, candidateStop);
+
+      if (!isVeryLast) {
+        candidateLanding = Math.min(secEnd, Math.max(boundedTarget + 0.008, candidateLanding));
+      }
+
+      const stopSample = sampleRouteAt(locationIndex, candidateStop);
+      const targetSample = sampleRouteAt(locationIndex, boundedTarget);
+
+      let rhythmKind: TrailRhythmKind = 'landmark';
+      if (isVeryLast) rhythmKind = 'climax';
+      else if (targetSample.terrain === 'bridge') rhythmKind = 'bridge_crossing';
+      else if (candidateStop - cursorStart >= 0.095) rhythmKind = 'scenic_stretch';
+      else if (candidateStop - cursorStart <= 0.056) rhythmKind = 'close_follow';
+
+      // Verify same-section invariant defensively
+      const finalStart = Number(cursorStart.toFixed(4));
+      const finalStop = Number(
+        (stopSample.sectionIndex === secIdx ? candidateStop : secStart + 0.02).toFixed(4)
+      );
+      const finalTarget = Number(boundedTarget.toFixed(4));
+      const finalLanding = Number(candidateLanding.toFixed(4));
+
+      placements.push({
+        startT: finalStart,
+        stopT: finalStop,
+        targetT: finalTarget,
+        landingT: finalLanding,
+        rhythmKind,
+      });
+
+      cursorStart = finalLanding;
+      globalNodeIdx += 1;
+    }
+  }
+
+  return placements;
+}
+
+export type ObstacleVisibilityStage =
+  | 'off_section'
+  | 'distant'
+  | 'approaching'
+  | 'interaction_ready';
+
+export interface ObstacleVisibilityEval {
+  stage: ObstacleVisibilityStage;
+  legProgress: number;
+  atmosphericMistRatio: number;
+  foregroundScrimRatio: number;
+  shouldRender: boolean;
+}
+
+/**
+ * Evaluates natural 3-stage geographical emergence for an obstacle already placed at `targetT`:
+ *   Stage 1 ('distant'): visible further up the route from the moment hero enters the section (no sudden pop-in)
+ *   Stage 2 ('approaching'): steadily nears foreground as camera follows hero along spline
+ *   Stage 3 ('interaction_ready'): hero reaches standoff distance `stopT`
+ */
+export function evaluateObstacleVisibilityStage(params: {
+  heroT: number;
+  startT: number;
+  stopT: number;
+  targetT: number;
+  heroSectionIndex: number;
+  targetSectionIndex: number;
+  scene: 'JOURNEY' | 'OBSTACLE' | string;
+}): ObstacleVisibilityEval {
+  const { heroT, startT, stopT, targetT, heroSectionIndex, targetSectionIndex, scene } =
+    params;
+
+  if (scene === 'OBSTACLE') {
+    return {
+      stage: 'interaction_ready',
+      legProgress: 1,
+      atmosphericMistRatio: 0,
+      foregroundScrimRatio: 0,
+      shouldRender: true,
+    };
+  }
+
+  if (heroSectionIndex !== targetSectionIndex || targetT <= heroT - 0.004) {
+    return {
+      stage: 'off_section',
+      legProgress: 0,
+      atmosphericMistRatio: 0.45,
+      foregroundScrimRatio: 0.35,
+      shouldRender: false,
+    };
+  }
+
+  const span = Math.max(0.001, stopT - startT);
+  const legProgress = Math.max(0, Math.min(1, (heroT - startT) / span));
+
+  if (legProgress >= 0.985 || heroT >= stopT - 0.002) {
+    return {
+      stage: 'interaction_ready',
+      legProgress: 1,
+      atmosphericMistRatio: 0,
+      foregroundScrimRatio: 0,
+      shouldRender: true,
+    };
+  }
+
+  if (legProgress >= 0.46) {
+    const t = (legProgress - 0.46) / 0.525;
+    return {
+      stage: 'approaching',
+      legProgress,
+      atmosphericMistRatio: Number((0.18 * (1 - t)).toFixed(3)),
+      foregroundScrimRatio: Number((0.12 * (1 - t)).toFixed(3)),
+      shouldRender: true,
+    };
+  }
+
+  const distT = legProgress / 0.46;
+  return {
+    stage: 'distant',
+    legProgress,
+    atmosphericMistRatio: Number((0.36 - distT * 0.18).toFixed(3)),
+    foregroundScrimRatio: Number((0.22 - distT * 0.1).toFixed(3)),
+    shouldRender: true,
+  };
+}
+
+/**
+ * Computes the target path progress `t` for an obstacle, enemy, chest, or campfire
+ * positioned cleanly ahead of the hero inside the SAME connected environment section.
+ */
+export function getAheadTargetT(
+  locationIndex: 0 | 1 | 2 | 3,
+  heroT: number
+): number {
+  const section = getSectionAtGlobalT(locationIndex, heroT);
+  return Math.min(section.tEnd - 0.006, heroT + section.aheadOffsetT);
+}
+
+/**
+ * Single-source-of-truth corridor boundary helper: clamps any world X coordinate
+ * strictly inside the calibrated walkable surface width (`±halfWidthPct * marginRatio`).
+ */
+export function clampToWalkableCorridor(
+  sample: Pick<TrailSample, 'xPct' | 'halfWidthPct' | 'terrain'>,
+  targetX: number,
+  marginRatio = 0.85
+): number {
+  const effectiveRatio = sample.terrain === 'bridge' ? Math.min(marginRatio, 0.55) : marginRatio;
+  const maxOffset = Math.max(0.8, sample.halfWidthPct * effectiveRatio);
+  const clampedToCorridor = Math.max(
+    sample.xPct - maxOffset,
+    Math.min(sample.xPct + maxOffset, targetX)
+  );
+  return Math.max(5, Math.min(95, clampedToCorridor));
+}
+
+export function isPointInsideWalkableCorridor(
+  sample: Pick<TrailSample, 'xPct' | 'halfWidthPct'>,
+  targetX: number,
+  marginRatio = 1.0
+): boolean {
+  return Math.abs(targetX - sample.xPct) <= sample.halfWidthPct * marginRatio + 0.001;
+}
+
+/**
+ * Samples the hero's exact curved-path position during obstacle traversal
+ * (approach -> takeoff -> jump/strike over obstacle -> landing strictly ON the path beyond
+ * inside the same environment section).
+ */
+export function sampleObstacleTraversalAt(
+  locationIndex: 0 | 1 | 2 | 3,
+  nodeCursor: number,
+  heroAdvanceRatio: number,
+  lateralArcPct = 0,
+  nodes?: TrailNode[]
+): TrailSample & { boundedX: number } {
+  const stopT = getLegStopT(nodeCursor, 8, nodes);
+  const targetT = getEngagementTargetT(locationIndex, nodeCursor, nodes);
+  const landingT = getObstacleLandingT(nodeCursor, nodes);
+
+  let t: number;
+  if (heroAdvanceRatio <= 1.0) {
+    t = stopT + (targetT - stopT) * Math.max(0, heroAdvanceRatio);
+  } else {
+    const postU = Math.max(0, Math.min(1.06, (heroAdvanceRatio - 1.0) / 0.86));
+    t = targetT + (landingT - targetT) * postU;
+  }
+
+  const sample = sampleRouteAt(locationIndex, Math.min(0.992, Math.max(0, t)));
+  const maxSafeSideOffset = sample.halfWidthPct * 0.55;
+  const boundedLateral = Math.max(
+    -maxSafeSideOffset,
+    Math.min(maxSafeSideOffset, lateralArcPct)
+  );
+
+  return {
+    ...sample,
+    boundedX: clampToWalkableCorridor(sample, sample.xPct + boundedLateral, 0.65),
+  };
+}
+
+export interface EngagementPositions {
+  heroX: number;
+  heroBottom: number;
+  heroScale: number;
+  targetX: number;
+  targetBottom: number;
+  targetScale: number;
+}
+
+/**
+ * Positions hero and engaged object/enemy strictly inside the calibrated walkable corridor
+ * (`±halfWidthPct * 0.42`) without ever pushing either sprite onto surrounding grass, trees,
+ * water, or bridge rails.
+ */
+export function computeEngagementPositions(
+  heroSample: TrailSample,
+  aheadSample: TrailSample,
+  activeSeparationFactor = 1
+): EngagementPositions {
+  const rawDx = aheadSample.xPct - heroSample.xPct;
+  const rawDy = Math.abs(aheadSample.bottomPct - heroSample.bottomPct);
+  const absDx = Math.abs(rawDx);
+
+  // If horizontal or depth separation already reads cleanly, stand directly on the centerline
+  if (absDx >= 8.5 || rawDy >= 6.5 || activeSeparationFactor <= 0) {
+    return {
+      heroX: heroSample.xPct,
+      heroBottom: heroSample.bottomPct,
+      heroScale: heroSample.scale,
+      targetX: aheadSample.xPct,
+      targetBottom: aheadSample.bottomPct,
+      targetScale: aheadSample.scale,
+    };
+  }
+
+  // Otherwise apply only a gentle inner-curb lane offset bounded strictly within each road half-width
+  const heroMaxShift = Math.max(0, (heroSample.halfWidthPct - 2.6) * 0.45);
+  const targetMaxShift = Math.max(0, (aheadSample.halfWidthPct - 2.6) * 0.45);
+  const spreadDir = rawDx < 0 ? -1 : 1;
+  const shiftHero = Math.min(heroMaxShift, 2.4 * activeSeparationFactor);
+  const shiftTarget = Math.min(targetMaxShift, 2.4 * activeSeparationFactor);
+
+  return {
+    heroX: clampToWalkableCorridor(heroSample, heroSample.xPct - spreadDir * shiftHero, 0.45),
+    heroBottom: heroSample.bottomPct,
+    heroScale: heroSample.scale,
+    targetX: clampToWalkableCorridor(aheadSample, aheadSample.xPct + spreadDir * shiftTarget, 0.45),
+    targetBottom: aheadSample.bottomPct,
+    targetScale: aheadSample.scale,
+  };
+}
+
+export interface HidingWorldPlacement {
+  heroStartX: number;
+  heroStartBottom: number;
+  heroStartScale: number;
+  coverX: number;
+  coverBottom: number;
+  coverScale: number;
+  behindCoverX: number;
+  behindCoverBottom: number;
+  coverMaxLateralOffset: number;
+  enemyFarX: number;
+  enemyFarBottom: number;
+  enemyMidX: number;
+  enemyMidBottom: number;
+  enemyNearCoverX: number;
+  enemyNearCoverBottom: number;
+}
+
+/**
+ * Anchors the single hiding cover object, behind-cover crouching spot, and enemy patrol path
+ * strictly along calibrated walkable trail coordinates inside the active environment section.
+ */
+export function computeHidingWorldPlacement(
+  locationIndex: 0 | 1 | 2 | 3,
+  heroPathT: number
+): HidingWorldPlacement {
+  const section = getSectionAtGlobalT(locationIndex, heroPathT);
+  const clampSecT = (t: number) =>
+    Math.max(section.tStart + 0.012, Math.min(section.tEnd - 0.012, t));
+
+  const heroPt = sampleRouteAt(locationIndex, clampSecT(heroPathT));
+
+  // Pick a solid non-bridge trail shoulder near hero for the single cover prop
+  const candidateCoverTs = [
+    clampSecT(heroPathT - 0.016),
+    clampSecT(heroPathT + 0.018),
+    clampSecT(heroPathT - 0.036),
+    clampSecT(heroPathT + 0.038),
+    clampSecT(heroPathT - 0.075),
+    clampSecT(heroPathT + 0.075),
+  ];
+  let coverPt = sampleRouteAt(locationIndex, candidateCoverTs[0]);
+  for (const ct of candidateCoverTs) {
+    const s = sampleRouteAt(locationIndex, ct);
+    const betterGround = coverPt.terrain === 'bridge' && s.terrain !== 'bridge';
+    const widerSameGround =
+      (coverPt.terrain !== 'bridge' || s.terrain === 'bridge') &&
+      s.halfWidthPct > coverPt.halfWidthPct + 0.4;
+    if (betterGround || widerSameGround) {
+      coverPt = s;
+    }
+  }
+
+  // Place cover along the walkable path shoulder (never overhanging bridge railings into water)
+  const shoulderRatio = coverPt.terrain === 'bridge' ? 0.35 : 0.65;
+  const shoulderOffset = Math.min(coverPt.halfWidthPct * shoulderRatio, 3.8);
+  const coverX = Math.max(
+    12,
+    Math.min(76, clampToWalkableCorridor(coverPt, coverPt.xPct - shoulderOffset, 0.82))
+  );
+  const coverBottom = Math.max(3.5, Math.min(54, coverPt.bottomPct + 0.4));
+
+  const behindCoverX = Math.max(
+    9.5,
+    Math.min(coverX - 0.8, clampToWalkableCorridor(coverPt, coverX - 1.0, 0.92))
+  );
+  const behindCoverBottom = Math.max(4, Math.min(56, coverBottom + 0.6));
+
+  const enemyFarPt = sampleRouteAt(locationIndex, clampSecT(coverPt.t + 0.088));
+  const enemyMidPt = sampleRouteAt(locationIndex, clampSecT(coverPt.t + 0.048));
+  const enemyNearPt = sampleRouteAt(locationIndex, clampSecT(coverPt.t + 0.022));
+
+  const minClearGap = 5.4;
+  const enemyNearCoverX = Math.max(
+    coverX + minClearGap,
+    Math.min(84, enemyNearPt.xPct + Math.min(enemyNearPt.halfWidthPct * 0.3, 1.8))
+  );
+  const enemyMidX = Math.max(enemyNearCoverX + 3.8, Math.min(88, enemyMidPt.xPct));
+  const enemyFarX = Math.max(enemyMidX + 4.0, Math.min(92, enemyFarPt.xPct));
+
+  return {
+    heroStartX: Math.max(10, Math.min(88, heroPt.xPct)),
+    heroStartBottom: Math.max(3.5, Math.min(56, heroPt.bottomPct)),
+    heroStartScale: heroPt.scale,
+    coverX,
+    coverBottom,
+    coverScale: coverPt.scale,
+    behindCoverX,
+    behindCoverBottom,
+    coverMaxLateralOffset: coverPt.halfWidthPct,
+    enemyFarX,
+    enemyFarBottom: Math.max(3.5, Math.min(57, enemyFarPt.bottomPct)),
+    enemyMidX,
+    enemyMidBottom: Math.max(3.5, Math.min(57, enemyMidPt.bottomPct)),
+    enemyNearCoverX,
+    enemyNearCoverBottom: Math.max(3.5, Math.min(57, enemyNearPt.bottomPct)),
+  };
+}
+
+export interface CampfireWorldPlacement {
+  campX: number;
+  campBottom: number;
+  campScale: number;
+  terrain: TrailTerrainType;
+  halfWidthPct: number;
+}
+
+/**
+ * Places the campfire + chair resting area on a coherent, non-bridge walkable trail shoulder or clearing
+ * within the current environment section so neither campfire nor chair floats over water or foliage.
+ */
+export function computeCampfireWorldPlacement(
+  locationIndex: 0 | 1 | 2 | 3,
+  heroPathT: number,
+  aheadSample: TrailSample
+): CampfireWorldPlacement {
+  const section = getSectionAtGlobalT(locationIndex, heroPathT);
+  const clampSecT = (t: number) =>
+    Math.max(section.tStart + 0.015, Math.min(section.tEnd - 0.015, t));
+
+  let best = aheadSample;
+  if (best.terrain === 'bridge' || best.halfWidthPct < 4.5) {
+    const probes = [
+      -0.04, 0.04, -0.08, 0.08, -0.12, 0.12, -0.16, 0.16, -0.2, 0.2,
+    ];
+    for (const dt of probes) {
+      const candidate = sampleRouteAt(locationIndex, clampSecT(aheadSample.t + dt));
+      if (candidate.terrain !== 'bridge' && candidate.halfWidthPct >= 4.4) {
+        best = candidate;
+        break;
+      }
+      const candidateSolidOverBridge =
+        best.terrain === 'bridge' &&
+        candidate.terrain !== 'bridge' &&
+        candidate.halfWidthPct >= 2.8;
+      const widerSameClass =
+        (candidate.terrain !== 'bridge' || best.terrain === 'bridge') &&
+        candidate.halfWidthPct > best.halfWidthPct &&
+        !(best.terrain !== 'bridge' && candidate.terrain === 'bridge');
+      if (candidateSolidOverBridge || widerSameClass) {
+        best = candidate;
+      }
+    }
+  }
+
+  return {
+    campX: Math.max(18, Math.min(82, clampToWalkableCorridor(best, best.xPct, 0.5))),
+    campBottom: Math.max(3.5, Math.min(56, best.bottomPct)),
+    campScale: best.scale,
+    terrain: best.terrain,
+    halfWidthPct: best.halfWidthPct,
+  };
+}
+
+/**
+ * Computes the real geographical arc-length (% of 16:9 canvas weighted for perspective depth)
+ * and terrain-aware exploration pacing for a leg `[startT -> endT]`.
+ */
+export function computeLegWalkPacing(
+  locationIndex: 0 | 1 | 2 | 3,
+  startT: number,
+  endT: number,
+  speed: number,
+  nodeCursor: number
+): {
+  arcLengthPct: number;
+  walkDurationMs: number;
+  strideCycles: number;
+  strideFrequencyHz: number;
+} {
+  const safeStart = Math.max(0, Math.min(1, startT));
+  const safeEnd = Math.max(safeStart, Math.min(1, endT));
+  const steps = 12;
+  let arcLengthPct = 0;
+  let terrainWeightSum = 0;
+
+  let prev = sampleRouteAt(locationIndex, safeStart);
+  for (let i = 1; i <= steps; i++) {
+    const t = safeStart + ((safeEnd - safeStart) * i) / steps;
+    const cur = sampleRouteAt(locationIndex, t);
+    const dx = cur.xPct - prev.xPct;
+    // Perspective-weighted vertical climb (vertical % near horizon spans more world distance)
+    const dy = (cur.bottomPct - prev.bottomPct) * (1.25 / Math.max(0.55, cur.scale));
+    arcLengthPct += Math.hypot(dx, dy);
+    terrainWeightSum +=
+      cur.terrain === 'stairs'
+        ? 1.18
+        : cur.terrain === 'bridge'
+        ? 1.12
+        : cur.terrain === 'ledge'
+        ? 1.05
+        : 1.0;
+    prev = cur;
+  }
+
+  const avgTerrainWeight = terrainWeightSum / steps;
+  const clampedSpeed = Math.max(3, Math.min(20, speed));
+  const speedNorm = (clampedSpeed - 3) / 17;
+  // ~1.0 at Speed 3 -> ~1.58 at Speed 15+ (never rushes encounters)
+  const speedFactor = 1.0 + speedNorm * 0.58;
+
+  // Rhythm variation across exploration legs (opening & full bridge/section crossings linger naturally)
+  const isSectionCrossing = nodeCursor === 1 || nodeCursor === 3 || nodeCursor === 5;
+  const rhythmFactor =
+    nodeCursor === 4
+      ? 1.18
+      : nodeCursor === 0
+      ? 1.15
+      : isSectionCrossing
+      ? 1.12
+      : nodeCursor === 7
+      ? 1.08
+      : 0.98;
+
+  // Map real arc-length (~12..34% units) to 5.4s..9.8s of calm, observable exploration
+  const rawDurationMs =
+    ((5200 + arcLengthPct * 145) * avgTerrainWeight * rhythmFactor) / speedFactor;
+  const walkDurationMs = Math.round(Math.max(5200, Math.min(10800, rawDurationMs)));
+
+  const strideFrequencyHz = 1.75 + speedNorm * 0.85;
+  const strideCycles = Math.max(
+    6,
+    Math.round((walkDurationMs / 1000) * strideFrequencyHz)
+  );
+
+  return {
+    arcLengthPct,
+    walkDurationMs,
+    strideCycles,
+    strideFrequencyHz,
+  };
+}
+
+/**
+ * Computes the locked 16:9 world dimensions & pixel translation so the camera
+ * smoothly tracks the character across both portrait mobile and wide desktop
+ * viewports while guaranteeing zero exposed borders around the 16:9 artwork.
+ */
+export function computeTrailCamera(
+  locationIndex: 0 | 1 | 2 | 3,
+  focusSample: Pick<TrailSample, 'xPct' | 'bottomPct'> &
+    Partial<Pick<TrailSample, 'sectionIndex'>>,
+  viewportWidth: number,
+  viewportHeight: number,
+  extraZoom = 1
+): TrailCameraState {
+  const safeW = Math.max(240, viewportWidth);
+  const safeH = Math.max(180, viewportHeight);
+  const sectionIdx = focusSample.sectionIndex ?? 0;
+  const section = REGION_SECTIONS[locationIndex][sectionIdx];
+  const worldAspect = 16 / 9;
+
+  // Minimum 16:9 box that completely covers the outer viewport
+  const baseWorldWidth =
+    safeW / safeH >= worldAspect ? safeW : safeH * worldAspect;
+  const baseWorldHeight = baseWorldWidth / worldAspect;
+
+  const zoom = Math.max(1, section.baseCameraZoom * extraZoom);
+  const worldWidthPx = baseWorldWidth * zoom;
+  const worldHeightPx = baseWorldHeight * zoom;
+
+  // Focus slightly above the character's feet so head, weapon, and scenery ahead remain framed
+  const targetXRatio = focusSample.xPct / 100;
+  const targetYRatio = Math.max(
+    0.08,
+    Math.min(0.96, 1 - (focusSample.bottomPct + 9) / 100)
+  );
+
+  const desiredLeft = section.screenAnchorX * safeW - targetXRatio * worldWidthPx;
+  const desiredTop = section.screenAnchorY * safeH - targetYRatio * worldHeightPx;
+
+  // Clamp strictly inside [safeW - worldWidthPx, 0] and [safeH - worldHeightPx, 0]
+  const minLeft = safeW - worldWidthPx;
+  const minTop = safeH - worldHeightPx;
+
+  const offsetX = Math.min(0, Math.max(minLeft, desiredLeft));
+  const offsetY = Math.min(0, Math.max(minTop, desiredTop));
+
+  const panRangeX = Math.abs(minLeft);
+  const panRangeY = Math.abs(minTop);
+
+  return {
+    worldWidthPx,
+    worldHeightPx,
+    offsetX,
+    offsetY,
+    zoom,
+    panProgressX: panRangeX > 1 ? Math.abs(offsetX) / panRangeX : 0.5,
+    panProgressY: panRangeY > 1 ? Math.abs(offsetY) / panRangeY : 0.5,
+  };
+}
+
+/**
+ * Produces distinct, readable obstacle-clearing movement choreography
+ * matched to the obstacle type.
+ */
+export function evaluateObstacleInteraction(
+  visualType: ObstacleDef['visualType'],
+  progress: number
+): ObstacleInteractionPose {
+  const p = Math.max(0, Math.min(1, progress));
+
+  if (visualType === 'tree' || visualType === 'gap') {
+    const jumpArc = Math.sin(p * Math.PI);
+    return {
+      dxPct: p * 6.5,
+      jumpPx: jumpArc * 34,
+      rotateDeg: Math.sin(p * Math.PI * 1.15) * 9,
+      weaponAngleDelta: -18 * jumpArc,
+      stridePhase: Math.sin(p * Math.PI * 2),
+      impactBurst: p > 0.72,
+    };
+  }
+
+  if (visualType === 'hole') {
+    const dodgeBell = Math.sin(p * Math.PI);
+    return {
+      dxPct: p * 5.2,
+      jumpPx: dodgeBell * 12,
+      rotateDeg: dodgeBell * -7,
+      weaponAngleDelta: -10 * dodgeBell,
+      stridePhase: Math.sin(p * Math.PI * 3),
+      impactBurst: p > 0.78,
+    };
+  }
+
+  const lunge = p < 0.42 ? (p / 0.42) * 5.5 : 5.5 * (1 - (p - 0.42) / 0.58);
+  const swingPhase =
+    p < 0.28
+      ? -(p / 0.28) * 32
+      : p < 0.6
+      ? -32 + ((p - 0.28) / 0.32) * 86
+      : 54 * (1 - (p - 0.6) / 0.4);
+
+  return {
+    dxPct: lunge,
+    jumpPx: p > 0.28 && p < 0.58 ? 6 : 0,
+    rotateDeg: p > 0.28 && p < 0.6 ? 7 : 0,
+    weaponAngleDelta: swingPhase,
+    stridePhase: p < 0.3 ? Math.sin(p * Math.PI * 4) : 0.2,
+    impactBurst: p >= 0.4 && p <= 0.72,
+  };
+}
+
+/**
+ * Couples character Speed (`state.speed`) cleanly to visual trail traversal tempo
+ * without altering game step counts, XP, or Energy Cell awards.
+ */
+export function getVisualGaitForSpeed(speed: number): {
+  walkDurationMs: number;
+  strideFrequencyHz: number;
+} {
+  const clamped = Math.max(3, Math.min(20, speed));
+  const normalized = (clamped - 3) / 17;
+  return {
+    walkDurationMs: Math.round(7600 - normalized * 2400),
+    strideFrequencyHz: 1.75 + normalized * 0.85,
+  };
+}

@@ -1,0 +1,686 @@
+# TRAILBOUND — FOLLOW-UP GAMEPLAY IMPROVEMENTS: ENCOUNTER VARIETY, NATURAL OBSTACLE EMERGENCE, SHADOW VEIL AND ONBOARDING
+
+I have already asked you to implement improvements to encounter presentation and character-enemy dialogue. That work has already been addressed separately.
+
+This task concerns the OTHER gameplay improvements from my original request.
+
+I want you to focus on:
+
+1. Making obstacle and enemy encounters less predictable through varied geographical placement.
+2. Making obstacles emerge naturally as the character approaches them instead of suddenly appearing.
+3. Giving Shadow Veil a clear, meaningful stealth function.
+4. Redesigning and implementing a polished, immersive first-time onboarding experience that explains the game's mechanics.
+
+IMPORTANT: Do not repeat, replace, undo or unnecessarily modify the enemy dialogue and decision-making work already implemented. Inspect its current state and preserve it.
+
+# 1. IMPORTANT PRESERVATION REQUIREMENTS
+
+Before making changes:
+
+- Inspect the current project and the implementation from the previous prompt.
+- Identify which features have already been implemented successfully.
+- Identify any unfinished or partially implemented work.
+- Create and verify a complete backup of the current working version named `Trailbound_Pre_Encounter_Variety_Onboarding`.
+- Do not overwrite the backup.
+- Preserve all existing environments, artwork, connected environment sections, geographical paths, character designs, animations, camera behaviour, weather, inventory, weapons, chests, quests, progression, real-step tracking and persistence.
+- Preserve the existing character movement behaviour. Do not make character movement dependent on real-world walking.
+- Do not introduce a new Level 1 movement restriction.
+- Preserve the existing battle system and its Energy Cell comparison rule.
+- Preserve the enemy dialogue and post-dialogue decision flow already implemented.
+- Do not create duplicate encounter, onboarding, ability or tutorial systems.
+- Reuse existing components and architecture wherever appropriate.
+
+Do not redesign the entire game. Implement these improvements within the existing project.
+
+# 2. ENCOUNTERS ARE TOO PREDICTABLE — VARY THEIR PLACEMENT
+
+## Current problem
+
+The journey feels repetitive because obstacles and enemies appear at predictable intervals. The player can begin to anticipate when the next encounter will happen.
+
+I want the world to feel less scripted and more like an actual adventure.
+
+## Required implementation
+
+### A. Vary geographical spacing
+
+Inspect how obstacles and enemies are currently positioned along the environment paths.
+
+Do not use one fixed distance or time interval for every encounter.
+
+Instead:
+
+- Vary the distance between obstacles.
+- Vary the distance between enemies.
+- Vary the distance between an obstacle and the next enemy.
+- Include longer stretches where the character can explore without interruption.
+- Occasionally position encounters closer together, but do not make that the normal pattern.
+- Avoid repeating the same obstacle-enemy-obstacle-enemy sequence.
+- Consider the length of the actual environment section before assigning encounter positions.
+
+Use the actual geographical route as the primary reference for encounter placement, not arbitrary screen coordinates or a timer alone.
+
+### B. Create different encounter rhythms
+
+The player should experience a mixture of:
+
+- Quiet exploration.
+- A single obstacle.
+- A longer stretch of uninterrupted travel.
+- An enemy encounter.
+- A sequence involving an obstacle followed by a longer exploration stretch.
+- An occasional encounter near a meaningful environmental feature.
+
+Do not make every section follow the same rhythm.
+
+The player should not feel that an encounter is guaranteed to appear after every few seconds.
+
+### C. Make encounter placement appropriate to each region
+
+Use the existing four regions and their established visual identities.
+
+**Whispering Wilds**
+- Natural obstacles such as fallen branches, exposed roots and forest debris.
+- Enemies can appear deeper along the forest path or near suitable environmental features.
+- Include quiet woodland stretches.
+
+**Mossbridge**
+- Use the existing bridges, stone structures, moss-covered paths and ruins as contextual placement references.
+- Some encounters can be associated with these features.
+- Do not place every obstacle directly at a bridge entrance.
+
+**Emberfall Ruins**
+- Use existing broken stone pathways, ruined structures and courtyards as contextual placement references.
+- Obstacles and enemies should feel appropriate to abandoned ruins.
+
+**Moonveil Highlands**
+- Use existing mountain trails, narrow passes, highland paths and environmental features.
+- Include quieter stretches where the player can appreciate the scenery.
+
+These are placement examples. Do not regenerate or redesign the existing environments.
+
+### D. Prevent unfair randomisation
+
+Variation must be controlled.
+
+- Do not place multiple encounters almost on top of each other.
+- Do not place obstacles where the character cannot reach or interact with them.
+- Do not position enemies on non-walkable terrain.
+- Do not place encounters inside trees, underwater or outside the intended route.
+- Respect the actual entry and exit points of each environment section.
+- Respect the player's existing progression and encounter state.
+
+### E. Preserve cleared encounters
+
+An obstacle or enemy that has already been cleared must not reappear simply because encounter positions are being varied.
+
+Preserve the existing encounter identifiers, completion state, reward state and persistence.
+
+Do not award duplicate XP, rewards or other resources.
+
+### Acceptance criteria
+
+- Consecutive encounters have varied geographical spacing.
+- Long exploration stretches are possible.
+- The same sequence is not repeated every time.
+- Encounter placement is appropriate to the region.
+- Encounters remain on valid geographical locations.
+- Cleared encounters remain cleared after transitions and restarts.
+
+# 3. OBSTACLES SHOULD EMERGE NATURALLY AS THE CHARACTER APPROACHES
+
+## Current problem
+
+Obstacles sometimes appear suddenly in front of the character. They feel as though they have been spawned rather than being part of the environment.
+
+I want the player to gradually notice an obstacle as the character approaches it.
+
+## A. Obstacles must already exist at their correct positions
+
+The obstacle should be assigned its actual geographical position before the character reaches it.
+
+Do not wait until the character is almost touching it before creating or displaying the object.
+
+The obstacle must be positioned using the existing geographical path system.
+
+Examples:
+
+- A fallen tree should already be lying across the forest path.
+- A large stone should already be present on the ruined road.
+- A broken bridge section should belong to the actual bridge structure.
+- A natural obstruction should be part of the terrain rather than appearing from nowhere.
+
+## B. Three-stage visibility and approach
+
+Implement a natural approach sequence.
+
+**Stage 1 — Distant visibility**
+
+The obstacle is visible ahead at an appropriate distance.
+
+It should be recognisable as part of the environment but should not yet interrupt the player's journey.
+
+**Stage 2 — Gradual approach**
+
+As the character approaches:
+
+- The obstacle becomes more prominent.
+- Its apparent size and position respond naturally to camera perspective.
+- It becomes easier for the player to recognise what is ahead.
+- Its environmental placement remains consistent.
+
+**Stage 3 — Interaction**
+
+When the character reaches the correct interaction distance:
+
+- Trigger the existing obstacle interaction.
+- Display the relevant information and available actions.
+- Preserve the existing obstacle-clearing animation and reward mechanics.
+
+Do not trigger the interaction while the obstacle is still far away.
+
+## C. Environmental emergence
+
+Use the actual environmental geometry and camera behaviour.
+
+Where appropriate:
+
+- Reveal obstacles from behind existing vegetation or terrain.
+- Allow objects to become visible as the camera perspective changes.
+- Preserve proper foreground and background layering.
+- Use subtle natural visibility transitions only where necessary.
+
+Do not make obstacles fade into existence artificially.
+
+Do not use sudden scaling, flashing or teleporting as a substitute for natural emergence.
+
+## D. Geographical correctness
+
+Every obstacle must respect the existing walkable path.
+
+- Obstacles should be placed on the path when they are intended to block it.
+- They must not appear randomly in grass, trees or water.
+- Bridge obstacles must be positioned on the actual bridge deck.
+- Stair and ramp obstacles must respect the actual walkable surface.
+- The character must approach the obstacle from the correct direction.
+- The obstacle interaction must not begin before the character reaches the intended position.
+
+Do not change the existing obstacle mechanics or rewards.
+
+### Acceptance criteria
+
+Test multiple obstacle types across all four regions.
+
+Confirm that:
+- Obstacles exist at their correct positions before the character approaches.
+- They become visible naturally.
+- They do not pop into existence.
+- The character approaches from the correct direction.
+- They are placed on the actual walkable surface.
+- Existing obstacle interactions and rewards still work.
+
+# 4. SHADOW VEIL — MAKE IT A MEANINGFUL STEALTH ABILITY
+
+## Current problem
+
+Shadow Veil is unclear. The player does not properly understand what it does, when to use it or why it is useful.
+
+I want it to become a meaningful tactical ability.
+
+## A. Define its identity
+
+Shadow Veil temporarily conceals the player's character, reducing the chance of being detected by suitable enemies.
+
+It should allow the player to:
+
+- Avoid certain enemy encounters.
+- Move past an enemy that has not detected them.
+- Create an opportunity to approach an enemy without immediately triggering confrontation.
+- Make a deliberate stealth decision rather than automatically fighting every enemy.
+
+It must not simply produce a decorative dark effect.
+
+## B. Activation presentation
+
+When the player activates Shadow Veil:
+
+- Play a short activation animation.
+- Show a subtle magical shadow effect around the character.
+- Use controlled dark particles or a translucent shadow distortion.
+- Keep the character recognisable.
+- Make the effect consistent with the existing character art and environment lighting.
+- Play a suitable activation sound.
+- Clearly indicate that stealth is active.
+
+Avoid excessive particles, flashing or effects that obscure the environment.
+
+## C. Actual enemy detection behaviour
+
+Shadow Veil must affect the existing enemy detection system.
+
+When active:
+
+- Suitable enemies should have reduced ability to detect the player.
+- An enemy that has not detected the player may fail to initiate an encounter.
+- The player should have an opportunity to pass an enemy undetected where the environment and enemy behaviour permit it.
+- Enemies should return to their normal detection behaviour after the ability ends.
+- The ability should not automatically make every enemy ignore the player.
+
+Respect existing enemy states. An enemy that has already detected and confronted the player should not suddenly behave as though it never noticed the player.
+
+## D. Ambush opportunity
+
+Shadow Veil may allow the player to approach an enemy without immediately triggering an encounter.
+
+However, do not change the existing battle outcome system.
+
+An ambush must not:
+- Allow the player to defeat an enemy without meeting its Energy Cell requirement.
+- Secretly increase the player's battle power.
+- Bypass existing battle calculations.
+- Award automatic victory.
+
+If the player chooses to engage, use the existing encounter dialogue and decision-making flow where appropriate, followed by the existing battle system if the player selects Attack.
+
+## E. Ability feedback
+
+The player should understand:
+
+- When Shadow Veil is available.
+- When it has been activated.
+- Whether it is currently concealing the character.
+- When it expires.
+- Whether an enemy has detected the character.
+
+Use subtle visual indicators.
+
+Do not fill the screen with unnecessary status information.
+
+Inspect the existing ability design before changing its duration, cost or cooldown. Do not invent new resource requirements without considering existing game balance.
+
+## F. First-time explanation
+
+When Shadow Veil first becomes available, provide a short contextual explanation.
+
+Suggested wording:
+
+"Not every enemy needs to be confronted. Shadow Veil conceals your presence, giving you a chance to move unseen."
+
+Explain the ability through a small visual demonstration or guided first use.
+
+Do not repeatedly display the explanation once the player has understood or dismissed it.
+
+### Acceptance criteria
+
+- Shadow Veil has a visible activation effect.
+- Its active state is clear.
+- Suitable enemy detection behaviour changes.
+- The player can avoid a suitable encounter.
+- The ability expires correctly.
+- The normal battle system remains unchanged.
+- No duplicate encounters or incorrect rewards occur.
+
+# 5. REDESIGN FIRST-TIME ONBOARDING
+
+## Current problem
+
+A new player should not have to guess why Trailbound asks them to walk, collect XP, gather Energy Cells, rest or battle enemies.
+
+The game has several connected systems, but the player needs to understand what each one does and how they work together.
+
+I do not want a boring tutorial manual or a sequence of large text-heavy screens.
+
+I want a polished, immersive introduction that feels like the beginning of a fantasy adventure.
+
+## A. Overall onboarding experience
+
+The onboarding should appear when a player starts a genuinely new game for the first time.
+
+Use the existing Trailbound environment and selected character.
+
+The player should feel as though they are entering the world of Trailbound.
+
+Use:
+- Existing environment artwork.
+- Existing character art.
+- Short narrative introductions.
+- Contextual dialogue panels.
+- Animated highlights around relevant game elements.
+- Small guided interactions.
+- Subtle sound effects.
+
+Do not cover the entire screen with large opaque cards.
+
+The environment should remain visible throughout the introduction.
+
+## B. Typography and visual identity
+
+The onboarding must match Trailbound's existing fantasy RPG design.
+
+**Main titles**
+
+Use an elegant fantasy-style serif display font, similar in character to Cinzel or Cormorant Garamond.
+
+Suggested size: 26–32 px on a typical mobile screen.
+
+Use warm ivory or parchment-white text with restrained gold accents.
+
+**Explanatory text**
+
+Use a clean, highly readable sans-serif font.
+
+Suggested size: 15–17 px.
+
+Use warm ivory or parchment white.
+
+Maintain comfortable line spacing.
+
+**Important terms**
+
+Use semibold or bold text for:
+- XP
+- Energy Cells
+- Stamina
+- Level
+- Battle
+- Rest
+
+Use consistent accent colours:
+- Muted gold for progression.
+- Soft amber for XP.
+- Emerald or teal for Energy Cells.
+- Cool blue or silver for stamina and rest.
+- Deep forest green or charcoal for instructional surfaces.
+
+Do not introduce unrelated bright colours.
+
+Ensure sufficient contrast and readability.
+
+## C. Dialogue and instructional panel placement
+
+For the main introductory messages:
+
+- Use a lower-screen RPG dialogue panel.
+- Position it above existing bottom navigation or controls where applicable.
+- Keep the selected character visible.
+- Do not cover the character's face or important environment features.
+- Use a dark translucent background.
+- Add a subtle border and restrained gold accent.
+- Put the speaker or tutorial heading at the top.
+- Put the main message underneath.
+- Add a small Continue indicator or contextual action.
+
+The panel must adapt to smaller screens without covering most of the gameplay area.
+
+Do not leave a permanent tutorial panel on the gameplay screen.
+
+## D. Onboarding sequence and exact content
+
+Teach mechanics in a logical order.
+
+Do not explain everything at once.
+
+### INTRODUCTION 1 — WELCOME TO TRAILBOUND
+
+**When:** At the beginning of a genuinely new game.
+
+**Visual presentation:**
+- Show the existing opening environment.
+- Present the selected character prominently.
+- Use a subtle camera or environmental reveal if supported.
+- Display the title "YOUR JOURNEY BEGINS".
+- Use a short opening narrative in a lower-screen dialogue panel.
+
+**Suggested wording:**
+
+"Beyond these paths lies a world waiting to be explored. Your journey will shape the strength of the one who walks beside you."
+
+Keep this introduction brief, approximately 4–6 seconds of reading time.
+
+Allow the player to continue immediately.
+
+### INTRODUCTION 2 — WALKING POWERS YOUR ADVENTURE
+
+**When:** Near the beginning, before or when the player first sees the step and progress indicators.
+
+**Visual presentation:**
+- Highlight the existing step-tracking or progress indicator.
+- Show a subtle energy or experience collection animation.
+- Do not create fake steps.
+- Do not pretend the player has already walked.
+
+**Suggested wording:**
+
+"Your steps in the real world fuel your journey here. As you walk, you gather experience and energy to help you face the challenges ahead."
+
+Clearly show the actual conversion rules:
+
+- 100 valid steps = 1 Energy Cell.
+- 50 valid steps = 1 XP.
+- Partial progress is retained.
+
+Present these in a small supporting visual, not buried in a paragraph.
+
+The player must understand that real tracked walking is what generates these resources.
+
+### INTRODUCTION 3 — XP AND CHARACTER GROWTH
+
+**When:** When the player first earns XP or first accesses the progression area.
+
+**Visual presentation:**
+- Highlight the existing XP indicator.
+- Animate the existing XP bar filling.
+- Show a subtle character reaction if appropriate.
+
+**Suggested wording:**
+
+"Every step and challenge brings experience. Gather enough XP and fulfil your growth requirements to reach a new level and become stronger."
+
+Explain that XP contributes to level progression, but XP alone does not guarantee a level-up. Other existing requirements must also be met.
+
+### INTRODUCTION 4 — ENERGY CELLS
+
+**When:** When the player first earns an Energy Cell or when the resource becomes relevant.
+
+**Visual presentation:**
+- Highlight the Energy Cell indicator.
+- Show a subtle collection animation.
+- Display the Energy Cell count updating.
+
+**Suggested wording:**
+
+"Energy Cells are essential to your journey. You will need them to overcome enemies and unlock certain rewards."
+
+Explain:
+- Energy Cells are earned through real walking.
+- They are used in battles under the existing battle rules.
+- Certain existing chests or interactions may also require them.
+- Maximum storage capacity is 20 Energy Cells.
+
+Do not overload the player with unnecessary detail.
+
+### INTRODUCTION 5 — OBSTACLES AND EXPLORATION
+
+**When:** At the first suitable obstacle.
+
+**Visual presentation:**
+- Let the player see the obstacle naturally in the environment.
+- Highlight the interaction only when the character reaches the appropriate distance.
+- Show the existing available action.
+
+**Suggested wording:**
+
+"Not every path is clear. Obstacles stand between you and the places ahead. Face the challenge when you are ready."
+
+Explain the actual existing obstacle interaction.
+
+Do not invent new obstacle mechanics.
+
+### INTRODUCTION 6 — ENEMIES AND BATTLES
+
+**When:** Before the first actual battle encounter.
+
+**Visual presentation:**
+- Use the existing enemy entrance system.
+- Use the existing player-character and enemy dialogue presentation.
+- After the dialogue, show the decision screen.
+- Briefly highlight the enemy's Energy Cell requirement and the player's available Cells.
+
+**Suggested wording:**
+
+"Enemies guard the paths ahead. Each demands a certain amount of energy. Gather enough Energy Cells before choosing to fight."
+
+Explain:
+- The Energy Cell requirement determines whether the player can win under the existing battle rules.
+- Having a weapon or higher Power does not replace that requirement.
+- Victory and defeat follow existing rules.
+- Retreat is an available option when appropriate.
+
+IMPORTANT: Do not automatically start battle after the dialogue. The player must still choose an action through the existing decision screen.
+
+### INTRODUCTION 7 — STAMINA AND RESTING
+
+**When:** When stamina first becomes low or at the first suitable resting opportunity.
+
+**Visual presentation:**
+- Highlight the existing stamina indicator.
+- Show the existing resting location.
+- Preserve the character's sitting and standing animations if implemented.
+- Show stamina recovering through the existing recovery system.
+
+**Suggested wording:**
+
+"Your journey takes effort. Rest when your stamina runs low, recover your strength and continue when you are ready."
+
+Explain:
+- Stamina is consumed through existing journey mechanics.
+- Rest restores stamina.
+- Energy Cells can also restore stamina according to the existing rules.
+
+Do not imply that resting generates walking steps or XP.
+
+## E. Contextual hints after the introduction
+
+Once the player completes or skips the introduction, do not keep showing large tutorial screens.
+
+Instead, introduce small contextual hints the first time an unfamiliar mechanic is encountered.
+
+Examples:
+
+- First XP reward: explain XP.
+- First Energy Cell: explain its uses.
+- First battle: explain the Energy Cell requirement.
+- First low-stamina situation: explain resting.
+- First Shadow Veil activation: explain stealth.
+
+Each hint should:
+- Appear near the relevant game element.
+- Use the established typography and colours.
+- Have a subtle entrance animation.
+- Remain visible for approximately 4–6 seconds.
+- Be dismissible where appropriate.
+- Not repeatedly appear after being completed or dismissed.
+- Never overlap another tutorial message.
+
+## F. Timing, navigation and player control
+
+Do not force players to wait through long tutorials.
+
+Use these guidelines:
+
+- Main introductory messages: approximately 4–6 seconds of reading time.
+- Contextual hints: approximately 4–6 seconds.
+- Important first-time explanations: allow the player to continue manually.
+- Animations: approximately 0.5–1.5 seconds.
+- Transitions: smooth and quick.
+
+Allow the player to:
+- Tap Continue.
+- Skip the introduction.
+- Dismiss non-essential hints.
+- Revisit the guide through an existing Help or Settings area.
+
+If no Guide entry exists, add a simple accessible Guide entry without redesigning the entire menu.
+
+Persist tutorial completion using the existing save system.
+
+Do not replay the full onboarding every time the game opens.
+
+If the player skips onboarding, still provide important contextual explanations when the relevant mechanics first appear.
+
+# 6. TESTING AND REGRESSION CHECKS
+
+Test each feature separately and then test how they work together.
+
+**Encounter variety**
+- Different spacing between encounters.
+- Long exploration stretches.
+- Different encounter sequences.
+- All four regions.
+- No overlapping or impossible placements.
+- No duplicate rewards.
+
+**Obstacle emergence**
+- Obstacle exists at correct geographical position.
+- Visible before the character reaches it.
+- Gradually becomes more prominent.
+- Interaction occurs at the correct distance.
+- No sudden spawning or incorrect placement.
+- Existing obstacle mechanics remain intact.
+
+**Shadow Veil**
+- Correct activation animation.
+- Clear active state.
+- Actual enemy detection behaviour.
+- Successful avoidance where appropriate.
+- Correct expiration.
+- Existing battle rules remain unchanged.
+
+**Onboarding**
+- First-time introduction.
+- Walking and step conversion explanation.
+- XP explanation.
+- Energy Cell explanation.
+- Obstacle explanation.
+- Battle explanation.
+- Stamina and rest explanation.
+- Shadow Veil contextual explanation.
+- Correct visual placement and typography.
+- Correct mobile layout.
+- Continue and Skip functionality.
+- Persistence after restart.
+- No repeated tutorial messages.
+
+**Regression tests**
+- Existing enemy dialogue and decision screen still work.
+- Attack, Retreat, Shadow Veil and Inspect still invoke the correct logic.
+- Character movement remains unchanged.
+- Real step tracking remains intact.
+- XP and Energy Cell conversion remains intact.
+- Existing battle outcomes remain intact.
+- Inventory and chest rewards remain intact.
+- Environment progression and geographical path mapping remain intact.
+- No existing animations or interactions are broken.
+
+# 7. FINAL REPORT
+
+After implementation, report:
+
+1. What changed in encounter placement.
+2. How obstacles now emerge naturally.
+3. Exactly what Shadow Veil does and how enemy detection is affected.
+4. The complete onboarding sequence and when each introduction appears.
+5. The fonts, colours, dialogue-panel styling and timing used.
+6. Which files were modified.
+7. Which tests passed.
+8. Which tests were not performed.
+9. Any unfinished features or limitations.
+10. Confirmation that the backup exists and can be restored.
+
+Clearly distinguish between implemented, automated-tested, manually-tested and unverified functionality.
+
+FINAL EXPECTATION:
+
+Trailbound should feel less repetitive and more immersive. Encounters should be varied, obstacles should feel like genuine parts of the environment, Shadow Veil should provide a meaningful stealth choice, and new players should understand how walking, XP, Energy Cells, stamina, resting and battles work without being overwhelmed by a long tutorial.
+
+Preserve the dialogue and decision-making implementation already completed. Do not replace it.

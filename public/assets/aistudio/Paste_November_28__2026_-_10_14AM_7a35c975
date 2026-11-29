@@ -1,0 +1,1012 @@
+# TRAILBOUND — RESTORE PLAYER-CONTROLLED OBSTACLE CLEARING + IMMERSIVE WEATHER & DAY/NIGHT JOURNEY SYSTEM
+
+## PROJECT CONTEXT
+
+Trailbound is a walking-based fantasy adventure RPG.
+
+The character's journey progresses visually along a trail while real walking data powers the game's progression system.
+
+The journey is now intended to be automatic after the player initially starts it. This is correct and should remain.
+
+However, a recent change incorrectly made obstacle clearing automatic as well. This must be fixed.
+
+This task has TWO main objectives:
+
+1. Restore the correct player-controlled obstacle interaction system without breaking automatic journey movement.
+2. Introduce believable, immersive, changing weather and day/night visual effects across all four journey regions.
+
+Do not rebuild the game. Modify the existing implementation.
+
+---
+
+# PART 1 — AUTOMATIC TRAVEL DOES NOT MEAN AUTOMATIC OBSTACLE CLEARING
+
+## 1. The critical distinction
+
+There are two separate gameplay actions:
+
+### A. Automatic travel — KEEP THIS
+
+Once the player presses Join the Trail, the character automatically walks along the trail.
+
+The player does not repeatedly click a button to make the character walk.
+
+The character:
+
+- Walks continuously along the trail.
+- Follows the environment's actual path.
+- Progresses visually.
+- Automatically resumes walking after completed interactions when permitted.
+- Stops when a gameplay event interrupts the journey.
+
+### B. Obstacle clearing — MUST REMAIN PLAYER-CONTROLLED
+
+Automatic travel must NEVER mean automatically clearing obstacles.
+
+When the character encounters an obstacle:
+
+**The character stops. The obstacle remains uncleared. The game waits for the player to decide how to clear it.**
+
+The game must not automatically:
+
+- Jump over a boulder.
+- Jump over thorns.
+- Smash a log.
+- Strike a wooden barrier.
+- Break a stone obstacle.
+- Clear any obstacle without the player initiating the interaction.
+
+The character may walk automatically. Obstacle completion is a separate gameplay interaction.
+
+---
+
+# PART 2 — REQUIRED OBSTACLE ENCOUNTER LOOP
+
+Every obstacle encounter must follow this exact gameplay flow:
+
+**AUTOMATIC WALK → DETECT OBSTACLE → STOP → SHOW OBSTACLE → PLAYER CHOOSES → PLAY ANIMATION → COMPLETE OBSTACLE → RESUME AUTOMATIC WALK**
+
+## Phase 1 — Automatic approach
+
+- Character walks naturally along the trail.
+- Character follows the existing path.
+- Character approaches the next uncleared obstacle.
+- Movement gradually slows as the obstacle approaches.
+- Character stops before colliding with the obstacle.
+- Character remains visibly positioned in front of the obstacle.
+- The obstacle is not automatically cleared.
+- The journey is temporarily suspended.
+
+## Phase 2 — Obstacle discovery
+
+When the character reaches an obstacle:
+
+- Show the obstacle clearly in the environment.
+- Character reacts appropriately.
+- Character may look at the obstacle.
+- Character may make a brief contextual idle or reaction animation.
+- The obstacle becomes the active encounter.
+
+The game must not start a jump, strike, break animation, or other clearing animation yet.
+
+## Phase 3 — Player decision
+
+Display the existing obstacle interaction controls.
+
+The player must decide to clear the obstacle by choosing the appropriate action.
+
+Examples:
+
+- **Jump** over a boulder.
+- **Jump** over thorns.
+- **Strike** a fallen log.
+- **Break** a wooden barrier.
+- **Smash** a destructible stone obstacle, where applicable.
+
+Do not remove these player controls.
+
+Do not auto-select an action.
+
+Do not immediately play an animation merely because the obstacle has been detected.
+
+The character should wait in front of the obstacle until the user chooses an action.
+
+## Phase 4 — Player activates the action
+
+Only when the player presses the relevant action button:
+
+1. Validate the action.
+2. Check existing requirements, stamina, costs, or conditions where applicable.
+3. Begin the correct animation.
+4. Lock the obstacle interaction against duplicate taps.
+5. Complete the physical animation.
+6. Mark the obstacle cleared only after the action successfully completes.
+7. Award existing obstacle XP exactly once.
+8. Update the obstacle state.
+9. Resume automatic journey movement.
+
+If the player does nothing, the character remains stopped.
+
+The game must never silently clear the obstacle while the user is deciding.
+
+## Phase 5 — Resume automatic travel
+
+After a successful clearing action:
+
+- Character completes the animation.
+- Character returns to a natural walking posture.
+- Journey automatically resumes.
+- Character continues from the correct position.
+- The next obstacle may interrupt the journey in the same way.
+
+The user must not need to press Join the Trail again after every obstacle.
+
+---
+
+# PART 3 — OBSTACLE-SPECIFIC ACTIONS AND ANIMATIONS
+
+The current implementation incorrectly applies jumping to obstacles that should be struck or broken.
+
+This must be corrected.
+
+Each obstacle has its own physical properties, correct action, animation, and result.
+
+Do not apply one generic clearing animation to every obstacle.
+
+## 1. BOULDER — JUMP OVER
+
+### Correct interaction
+
+The player chooses Jump.
+
+### Animation
+
+- Character approaches the boulder.
+- Stops at the takeoff point.
+- Looks at the boulder.
+- Bends knees.
+- Arms move to balance.
+- Pushes off.
+- Jumps forward and upward.
+- Travels completely across the boulder.
+- Clears the far edge.
+- Lands on the trail beyond it.
+- Knees flex.
+- Character stabilizes.
+- Resumes walking.
+
+The boulder remains unchanged in the environment.
+
+The character must not land on top of the boulder or remain on its near side.
+
+### Incorrect behavior to eliminate
+
+- Automatic jumping.
+- Jumping without the player pressing Jump.
+- Landing on the boulder.
+- Jumping vertically in place.
+- Clearing the obstacle without a visible traversal.
+
+---
+
+## 2. THORNS / THORN VINES — JUMP OVER
+
+### Correct interaction
+
+The player chooses Jump.
+
+### Animation
+
+- Character approaches the thorn patch.
+- Stops before the dangerous area.
+- Looks down at the thorns.
+- Briefly prepares.
+- Crouches.
+- Pushes off.
+- Jumps across the entire thorn-covered area.
+- Feet remain clear of the thorns during flight.
+- Character travels beyond the far edge.
+- Lands on safe ground.
+- Stabilizes.
+- Resumes walking.
+
+### Visual effects
+
+- Thorn leaves may move slightly.
+- Small leaves or particles may shift during the jump.
+- Landing may create a small dust effect.
+
+The thorns remain in place.
+
+The character must not land in the middle of the thorn patch.
+
+---
+
+## 3. FALLEN WOODEN LOG — STRIKE / BREAK
+
+A fallen log is not a jump obstacle by default.
+
+The intended interaction is to strike and break it.
+
+### Correct interaction
+
+The player selects the appropriate existing Strike / Break / Attack control.
+
+### Animation choreography
+
+#### Phase A — Preparation
+
+- Character stops in front of the log.
+- Character looks at the fallen log.
+- Character adjusts their stance.
+- Feet position themselves for stability.
+- Character grips their equipped weapon firmly.
+- Weapon is raised or positioned for the strike.
+- Body rotates slightly in preparation.
+
+#### Phase B — Wind-up
+
+- Character draws the weapon backward.
+- Shoulders rotate.
+- Torso twists.
+- Arms load up for force.
+- Weapon movement is visible and deliberate.
+
+Do not skip directly from idle to impact.
+
+#### Phase C — Strike
+
+- Character swings the weapon toward the log.
+- The weapon travels through a visible strike trajectory.
+- The weapon makes contact with the wood.
+- Impact is synchronized with the log's reaction.
+
+#### Phase D — Wood damage
+
+At the moment of impact:
+
+- The log visibly reacts.
+- A crack appears or the log begins splitting.
+- Wood chips and splinters fly outward.
+- Small debris scatters.
+- The log may split into sections.
+- Sections shift or fall apart.
+- Appropriate impact particles appear.
+
+The log must not simply vanish.
+
+#### Phase E — Recovery
+
+- Character completes the swing.
+- Weapon returns to a neutral position.
+- Character recovers their balance.
+- Debris settles.
+- The broken log remains visibly destroyed or split.
+- Character returns to walking.
+- Automatic travel resumes.
+
+Use an animation appropriate to the character's equipped weapon. If the weapon is unsuitable for striking wood, use the existing reasonable gameplay action or the appropriate weapon interaction, not a random jump.
+
+---
+
+## 4. WOODEN BARRICADE / WOODEN BARRIER — STRIKE AND DESTROY
+
+Wooden barriers are destructible obstacles.
+
+They must be broken, not jumped over automatically.
+
+### Player interaction
+
+The user chooses the existing Break / Strike action.
+
+### Animation
+
+- Character stops in front of the barrier.
+- Character examines it briefly.
+- Character prepares to attack.
+- Weapon is drawn back.
+- Character performs a forceful strike.
+- Weapon visibly hits the barrier.
+- Barrier reacts physically.
+- Wooden boards crack.
+- Pieces detach.
+- Splinters and fragments fly.
+- The barrier breaks apart in stages.
+- Debris falls to the trail.
+- Character finishes the attack.
+- Character recovers.
+- Character walks through or past the cleared opening.
+
+### Important
+
+The barrier must not:
+
+- Disappear instantly.
+- Be cleared by jumping.
+- Break before the player initiates the action.
+- Be destroyed by an automatic journey event.
+
+The destruction animation must make it obvious that the player physically cleared the path.
+
+---
+
+## 5. STONE BLOCKS / ROCK WALLS — ACTION DEPENDS ON OBSTACLE TYPE
+
+Do not classify every stone object as jumpable.
+
+Use the obstacle's existing type, size, and intended gameplay behavior.
+
+### Small destructible stones
+
+If the obstacle is intended to be breakable:
+
+- Player chooses Strike / Smash.
+- Character prepares.
+- Weapon impacts the stone.
+- Cracks form.
+- Stone fragments break off.
+- Debris scatters and falls.
+- The obstacle is cleared after the destruction animation.
+
+### Large impassable rocks
+
+If the obstacle is too large to break or jump over:
+
+- Do not pretend the character can jump across it.
+- Use the existing alternative route or interaction if one exists.
+- If no alternative exists, clearly communicate that the route is blocked rather than performing an unrealistic animation.
+
+### Jumpable rock formations
+
+Only use Jump if the obstacle's gameplay classification explicitly allows jumping.
+
+For jumpable rock formations, follow the complete takeoff → forward trajectory → far-edge crossing → landing sequence.
+
+---
+
+## 6. OTHER OBSTACLES
+
+Maintain distinct behaviors for any other obstacle types already implemented.
+
+Examples:
+
+| Obstacle | Correct interaction |
+|---|---|
+| Thorn patch | Player chooses jump |
+| Fallen log | Player chooses strike/break |
+| Wooden barricade | Player chooses break/strike |
+| Boulder | Player chooses jump if classified as jumpable |
+| Small destructible rock | Player chooses smash |
+| Gap | Player chooses leap |
+| Magical barrier | Use its existing specific interaction |
+
+Do not change obstacle classifications randomly.
+
+Use the project's existing obstacle data, definitions, and intended mechanics as the source of truth.
+
+If an obstacle has no defined clearing action, do not invent an automatic action. Flag it as needing a defined interaction.
+
+---
+
+# PART 4 — DO NOT BREAK AUTOMATIC TRAVEL OR PAUSE/RESUME
+
+The automatic journey loop must continue to work with player-controlled obstacles.
+
+### When traveling
+
+The character automatically walks.
+
+### When an obstacle is detected
+
+Automatic movement stops and the obstacle interaction UI appears.
+
+### When the player clears the obstacle
+
+The obstacle is completed, the reward is processed once, and automatic walking resumes.
+
+### When the user manually pauses
+
+The journey stays paused.
+
+It must not resume because an obstacle animation finishes or an unrelated timer completes.
+
+### During battles
+
+Journey movement must stop.
+
+After the existing encounter is resolved, resume only according to the existing journey state rules.
+
+### During rest
+
+Journey movement stops.
+
+Rest and wake-up animations continue.
+
+Journey resumes only if the player had an active journey and had not manually paused it.
+
+**Never remove player decision-making to make automatic travel easier to implement.**
+
+---
+
+# PART 5 — IMMERSIVE WEATHER SYSTEM
+
+## OBJECTIVE
+
+Add dynamic, believable weather and day/night atmosphere to the journey.
+
+Trailbound has four journey regions:
+
+1. Whispering Wilds
+2. Mossbridge
+3. Emberfall Ruins
+4. Moonveil Highlands
+
+Weather and time-of-day visuals must be available across all four regions.
+
+Weather should make the journey feel alive, varied, atmospheric, and connected to the environment.
+
+It must not look like a random filter or an unrealistic overlay pasted onto the screen.
+
+---
+
+# PART 6 — WEATHER TYPES
+
+Implement three primary environmental conditions:
+
+1. Clear / sunny weather.
+2. Rain.
+3. Nighttime atmosphere.
+
+Nighttime is primarily a time-of-day condition rather than weather, and may coexist with clear skies or rain if the visual implementation supports it.
+
+The game should use believable transitions and variation.
+
+Do not force all weather types to happen simultaneously.
+
+Do not change weather every few seconds.
+
+Do not randomly flash between sunny, rainy, and dark scenes.
+
+Weather changes should be gradual, visually understandable, and appropriate to the journey.
+
+---
+
+# PART 7 — CLEAR / SUNNY WEATHER
+
+## Atmosphere
+
+The default clear weather should feel warm, bright, and outdoors.
+
+### Sky and lighting
+
+- Natural daylight.
+- Soft directional sunlight.
+- A warm but not oversaturated color palette.
+- Light atmospheric haze where appropriate.
+- Gentle highlights on exposed rocks, leaves, grass, and trail surfaces.
+- Environmental shadows consistent with the direction of the sunlight.
+
+### Environment movement
+
+- Leaves move gently in the breeze.
+- Grass moves subtly.
+- Small particles or floating pollen may appear in sunlit areas.
+- Occasional leaves may drift through the scene.
+- Tree branches may sway slightly.
+
+Do not animate every object aggressively.
+
+### Character
+
+The character should appear to be traveling in comfortable daylight.
+
+Subtle effects may include:
+
+- Natural walking.
+- Occasional head turns.
+- Small reactions to the environment.
+- Light interaction with the breeze.
+
+Sunny weather should feel peaceful and exploratory.
+
+---
+
+# PART 8 — RAIN
+
+Rain must be visually convincing and integrated with the scene.
+
+Do not simply add uniform diagonal lines over the entire screen.
+
+## 1. Rain onset
+
+When rain begins:
+
+- Daylight gradually becomes softer.
+- The sky or environmental lighting becomes more overcast.
+- Shadows become softer and less pronounced.
+- The environment darkens slightly if appropriate.
+- A few initial droplets appear.
+- Rain gradually increases from light drizzle to the selected rain intensity.
+
+The change should feel like weather arriving.
+
+Avoid instantly switching from bright sunlight to a full heavy downpour.
+
+## 2. Rainfall
+
+Use layered rain effects.
+
+### Foreground rain
+
+- Larger, slightly blurred droplets.
+- Some rain streaks move quickly downward.
+- Foreground droplets may occasionally pass close to the camera.
+- Do not obscure the entire gameplay screen.
+
+### Midground rain
+
+- Rain streaks at varying sizes.
+- Consistent downward movement.
+- Slight wind direction variation.
+- Depth variation.
+
+### Background rain
+
+- Finer, less prominent rain.
+- Rain integrated with the distant environment.
+- Less contrast than foreground rain.
+
+Rain must have natural density variation.
+
+Avoid perfectly uniform parallel lines.
+
+## 3. Environment reaction
+
+The environment should feel wet.
+
+Where technically possible:
+
+- Leaves become visually darker.
+- Rocks appear slightly damp.
+- Trail surfaces darken.
+- Small puddles may form in appropriate locations.
+- Water glistens subtly.
+- Water droplets fall from leaves.
+- Small splashes may appear on the trail.
+- Rain may collect and drip from branches.
+
+Do not invent large puddles in places where the terrain would not support them.
+
+## 4. Character reaction
+
+During rain:
+
+- Character continues following the trail.
+- Clothing or hair may react subtly to wind.
+- Character may briefly look upward when rain begins.
+- Character may raise an arm slightly or react to heavier rainfall.
+- Walking posture may subtly adjust.
+
+Do not stop the journey simply because it rains unless an existing gameplay mechanic requires it.
+
+Weather is atmospheric, not a forced obstacle.
+
+## 5. Rain intensity
+
+Use a few sensible levels if the system supports them:
+
+- Light drizzle.
+- Moderate rain.
+- Heavy rain.
+
+Heavy rain should reduce visual clarity modestly but must NEVER obscure the path, character, obstacle, or gameplay controls.
+
+---
+
+# PART 9 — NIGHTTIME JOURNEY
+
+Nighttime should feel like the world has transitioned into evening and darkness.
+
+Do not simply turn the entire screen black.
+
+## 1. Transition from day to evening
+
+If the journey transitions into night:
+
+- Daylight gradually becomes warmer and lower.
+- Sky brightness decreases.
+- Shadows become longer if the environment supports it.
+- Warm sunset/orange tones may briefly appear.
+- The orange glow fades.
+- Blue/purple evening tones emerge.
+- The scene gradually darkens.
+
+The transition must be gradual rather than an abrupt color filter.
+
+## 2. Night atmosphere
+
+At night:
+
+- Environment becomes darker.
+- Sky takes on deep blue, navy, or purple tones appropriate to the scene.
+- Distant scenery becomes less visible naturally.
+- Nearby trail remains visible.
+- Character silhouette remains readable.
+- Environmental lights may glow.
+- Fireflies or tiny glowing particles may appear in appropriate forest environments.
+- Stars may be visible if the environment includes a visible sky.
+
+Use subtle moonlight where appropriate.
+
+### Lighting
+
+Moonlight should create gentle cool highlights.
+
+If the trail has a visible path, it must remain readable.
+
+The character must never become invisible due to nighttime darkness.
+
+## 3. Character
+
+At night:
+
+- Character remains visible and readable.
+- Character follows the trail normally.
+- Small environmental reactions are acceptable.
+- Character may glance at glowing objects or distant sounds.
+- Do not change walking speed or progression merely because it is dark unless existing mechanics explicitly require it.
+
+Nighttime is an atmospheric variation, not an automatic penalty.
+
+---
+
+# PART 10 — WEATHER AND TIME OF DAY ACROSS ALL FOUR REGIONS
+
+The weather system must work across every region, not only the first forest.
+
+Each region must preserve its own visual identity.
+
+## Region 1 — Whispering Wilds
+
+Atmosphere:
+
+- Dense forest.
+- Rich foliage.
+- Natural sunlight filtering through tree canopies.
+- Dappled ground lighting.
+- Mist or haze when appropriate.
+- Rain interacts with leaves and vegetation.
+- Night emphasizes fireflies, silhouettes, moonlight through trees, and forest depth.
+
+Rain should feel sheltered in some areas by the canopy and heavier in open trail sections.
+
+## Region 2 — Mossbridge
+
+Atmosphere:
+
+- Damp woodland.
+- Moss-covered structures, stones, and bridges.
+- Cool, humid appearance.
+- Soft overcast light suits this region.
+- Rain creates darker moss and damp stone.
+- Subtle mist may linger around low areas.
+- Night emphasizes cool reflections, silhouettes, and the bridge environment.
+
+Do not make the environment look like the same forest as Whispering Wilds with a different overlay.
+
+## Region 3 — Emberfall Ruins
+
+Atmosphere:
+
+- Ancient ruins.
+- Weathered structures.
+- More exposed terrain.
+- Sunlight reveals the texture of stone and broken structures.
+- Rain interacts with stone, cracks, and ruined surfaces.
+- Night creates dramatic shadows between ruined walls.
+- Moonlight may illuminate edges of ancient structures.
+- Subtle environmental dust or mist may appear where appropriate.
+
+The weather must complement the ruins rather than hide their detail.
+
+## Region 4 — Moonveil Highlands
+
+Atmosphere:
+
+- Highland terrain.
+- More exposed to wind.
+- Wider vistas.
+- Sky and distant scenery should feel more open.
+- Sunny weather may have stronger, cleaner lighting.
+- Rain may be wind-driven rather than falling perfectly vertically.
+- Clouds and mist may move through distant highland scenery.
+- Night should feel spacious, with visible distant silhouettes and cool moonlight.
+
+Use the terrain to influence the weather presentation.
+
+Do not apply identical rain, fog, lighting, and particles to every region.
+
+---
+
+# PART 11 — WEATHER VARIATION AND BELIEVABLE TIMING
+
+Weather should appear naturally during the journey.
+
+The player should not see constant random weather switching.
+
+Implement sensible durations and transitions.
+
+Example journey possibilities:
+
+- Start in clear daylight.
+- Continue through the trail with warm sunlight.
+- Clouds gradually gather.
+- Light rain begins.
+- Rain becomes moderate.
+- Rain eventually eases.
+- Environment returns to softer daylight.
+
+Another journey may:
+
+- Begin in daylight.
+- Transition into golden evening.
+- Become dusk.
+- Progress into nighttime.
+- Continue under moonlight.
+
+Another may remain sunny throughout.
+
+Another may experience nighttime mist or wind-driven highland rain.
+
+These are examples, not fixed mandatory scripts.
+
+## Rules
+
+- Weather variation must be available on all four journeys.
+- The system should be able to choose appropriate weather for each region.
+- Avoid overly frequent changes.
+- Use transitions rather than abrupt switches.
+- Rain and nighttime may overlap if appropriate.
+- Do not force a full weather sequence into every single journey.
+- Do not change weather at every obstacle.
+- Do not make weather interfere with obstacle controls.
+- Do not introduce fake steps or XP during weather animations.
+- The player should still be able to see the character and trail.
+
+If the project already has a time system, reuse it.
+
+If no time/weather system exists, implement a lightweight configurable system rather than introducing a large dependency.
+
+---
+
+# PART 12 — WEATHER VISUAL IMPLEMENTATION
+
+Use technically appropriate techniques for the current Expo / React Native project.
+
+Potential visual techniques:
+
+- Layered animated rain particles.
+- Environmental overlays with carefully controlled opacity.
+- Gradient-like lighting changes where supported.
+- Animated mist.
+- Gentle leaf movement.
+- Small foreground particles.
+- Subtle sky/ambient color changes.
+- Moonlight highlights.
+- Weather-specific ambient effects.
+
+Effects must be efficient for mobile devices.
+
+Do not create hundreds or thousands of animated particles that make the Samsung A15 lag or crash.
+
+Prefer efficient reusable weather components with configurable intensity, region settings, and time-of-day parameters.
+
+Weather effects should:
+
+- Render behind UI controls.
+- Not block taps.
+- Not interfere with obstacle detection.
+- Not cover the character excessively.
+- Not disrupt path movement.
+- Clean up animation loops when inactive.
+- Avoid unnecessary CPU usage.
+
+---
+
+# PART 13 — STRICT GAMEPLAY PRESERVATION
+
+Do not alter:
+
+- Real Health Connect steps.
+- Step syncing.
+- Step-to-Energy Cell conversion.
+- Step-to-XP conversion.
+- Energy Cell cap.
+- XP requirements.
+- Obstacle XP reward values.
+- Obstacle completion rules.
+- Player-controlled obstacle clearing.
+- Enemy encounter mechanics.
+- Battle outcome rules.
+- Weapon logic.
+- Character abilities.
+- Character growth.
+- Chest unlocking.
+- Inventory.
+- Stamina.
+- Rest duration or stamina recovery.
+- Manual pause behavior.
+- Journey persistence.
+- AsyncStorage save structure, except where necessary for a safe new weather setting.
+
+The character's visual automatic walking is not a source of step rewards.
+
+Obstacle rewards must occur only when the player successfully completes the obstacle interaction.
+
+No obstacle should be automatically cleared merely because the automatic journey loop reaches it.
+
+---
+
+# PART 14 — IMPLEMENTATION PRIORITY
+
+Work in the following order.
+
+## Priority 1 — Restore player-controlled obstacle clearing
+
+- Identify the automatic journey loop.
+- Identify the obstacle detection and clearing logic.
+- Separate journey movement from obstacle clearing.
+- Restore the stop-and-wait interaction.
+- Ensure the player chooses the obstacle action.
+- Ensure the correct animation plays.
+- Ensure the obstacle clears only after successful completion.
+- Ensure the journey automatically resumes afterward.
+
+Test at minimum:
+
+1. Boulder → character stops → player chooses Jump → character crosses completely → journey resumes.
+2. Fallen log → character stops → player chooses Strike → log visibly breaks → journey resumes.
+3. Thorn patch → character stops → player chooses Jump → character lands beyond thorns → journey resumes.
+4. Wooden barrier → character stops → player chooses Break → barrier breaks → journey resumes.
+
+Do not implement weather until this behavior is working correctly.
+
+## Priority 2 — Weather and day/night foundation
+
+- Implement weather state.
+- Implement time-of-day state or reuse the existing system.
+- Implement smooth environmental transitions.
+- Implement sunny weather.
+- Implement rain.
+- Implement nighttime.
+- Ensure the system works in all four regions.
+
+## Priority 3 — Regional visual differences
+
+Implement region-specific weather presentation for:
+
+- Whispering Wilds.
+- Mossbridge.
+- Emberfall Ruins.
+- Moonveil Highlands.
+
+Ensure each environment retains its own unique identity.
+
+## Priority 4 — Mobile performance and testing
+
+Test on the actual Android device if available.
+
+Check:
+
+- Animation smoothness.
+- Rain performance.
+- Screen visibility.
+- UI readability.
+- Touch interactions.
+- Memory and CPU usage.
+- Automatic travel.
+- Obstacle interactions during different weather states.
+
+---
+
+# PART 15 — ACCEPTANCE TESTS
+
+## Automatic travel
+
+- [ ] Journey begins with one Join the Trail action.
+- [ ] Character walks automatically.
+- [ ] Journey does not require repetitive clicks.
+- [ ] Character follows the existing path.
+- [ ] Automatic walking stops at obstacles.
+- [ ] Automatic walking stops during encounters and rest.
+
+## Player-controlled obstacles
+
+- [ ] Character stops before obstacle.
+- [ ] Obstacle remains uncleared.
+- [ ] Player sees available actions.
+- [ ] No automatic clearing animation plays.
+- [ ] Player chooses the action.
+- [ ] Correct obstacle-specific animation plays.
+- [ ] Obstacle physically reacts.
+- [ ] Obstacle is marked cleared only after success.
+- [ ] XP is awarded once.
+- [ ] Journey automatically resumes after clearing.
+- [ ] Manual pause is respected.
+
+## Obstacle-specific correctness
+
+- [ ] Boulder is jumped over, not struck.
+- [ ] Jump landing occurs beyond the boulder.
+- [ ] Thorn patch is jumped over.
+- [ ] Character lands beyond the thorns.
+- [ ] Log is struck and broken, not jumped.
+- [ ] Wood barrier is struck and destroyed, not jumped.
+- [ ] Stone behavior matches its existing classification.
+- [ ] No generic jump animation is applied to every obstacle.
+
+## Sunny weather
+
+- [ ] Natural daylight.
+- [ ] Appropriate sunlight and shadows.
+- [ ] Subtle environmental movement.
+- [ ] Character and path remain readable.
+- [ ] Region retains its identity.
+
+## Rain
+
+- [ ] Rain begins gradually.
+- [ ] Rain intensity is visually believable.
+- [ ] Rain has depth.
+- [ ] Environment appears damp where appropriate.
+- [ ] Character reacts subtly.
+- [ ] Path remains visible.
+- [ ] UI remains usable.
+- [ ] No excessive performance impact.
+
+## Nighttime
+
+- [ ] Day transitions naturally to evening/night.
+- [ ] Lighting becomes cooler and darker.
+- [ ] Environment remains visible.
+- [ ] Character remains visible.
+- [ ] Region atmosphere changes appropriately.
+- [ ] No black screen or unreadable path.
+
+## All four regions
+
+- [ ] Weather works in Whispering Wilds.
+- [ ] Weather works in Mossbridge.
+- [ ] Weather works in Emberfall Ruins.
+- [ ] Weather works in Moonveil Highlands.
+- [ ] Each region has its own weather presentation.
+- [ ] Weather transitions do not break journey movement or obstacles.
+
+---
+
+# FINAL INSTRUCTION
+
+Implement these fixes directly in the existing Trailbound project.
+
+The most important correction is:
+
+**AUTOMATIC TRAVEL = AUTOMATIC WALKING ONLY.**
+
+**OBSTACLE CLEARING = PLAYER DECISION + PLAYER-INITIATED ACTION + SPECIFIC ANIMATION.**
+
+Never confuse these again.
+
+The player should be able to enjoy an automatic journey while still making decisions when the path is blocked.
+
+After implementation, provide:
+
+1. Files changed.
+2. Explanation of how automatic travel and obstacle interactions are now separated.
+3. The behavior of each obstacle type.
+4. Weather system design.
+5. Day/night transition behavior.
+6. How weather varies across the four regions.
+7. Actual tests performed.
+8. Any incomplete features or limitations.
+
+Do not claim the obstacle mechanics or weather work unless they have actually been implemented and tested.

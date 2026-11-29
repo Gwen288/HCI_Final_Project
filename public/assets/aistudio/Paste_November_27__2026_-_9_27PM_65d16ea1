@@ -1,0 +1,1397 @@
+TRAILBOUND
+Complete Game Logic, Implementation & AI Developer Brief
+Project: Trailbound
+Game type: Walking-based adventure / RPG
+Visual style: Modern 2D, non-pixel art
+Platform priority: Mobile-first
+Development objective: Functional, playable game prototype
+
+PART 1 — PROJECT OVERVIEW
+1.1 Game concept
+Trailbound is a walking-based adventure game that connects a player's real-world walking activity to an evolving in-game character.
+The player selects a character, follows a storyline, travels through different environments, encounters enemies and environmental obstacles, collects weapons, completes quests, and develops their character as they progress.
+Real-world walking is integrated into the game's resource and progression system. Walking generates Energy Cells and XP, which contribute to battles, character development, and progression.
+The game must provide a meaningful connection between physical activity and game progress. Walking should not simply be displayed as a statistic. It must contribute to the actual gameplay economy.
+The game features:
+Real-world step integration.
+Energy Cell collection.
+Character selection.
+Character attributes.
+Automatic battle simulations.
+Combat and environmental obstacles.
+Retreat and hiding mechanics.
+Stamina and rest.
+XP and leveling.
+Character evolution.
+Four story locations.
+Main storyline and location-specific quests.
+Weapons and tools.
+Randomized normal collectibles.
+Special weapons and locked chests.
+Character-specific abilities.
+Weapon collection and inventory.
+Game-state persistence.
+1.2 Core gameplay loop
+The main gameplay loop is:
+Walk → Earn Energy Cells & XP → Explore → Encounter Obstacles → Make Decisions → Fight / Evade / Retreat → Collect Rewards → Complete Quests → Level Up → Character Evolves → Continue Journey
+The player should feel that their real walking contributes to the growth and success of their character.
+The game must not become a collection of disconnected screens. Every mechanic must be connected to the game's state, progression, inventory, resource balance, and storyline.
+
+PART 2 — VISUAL DESIGN & GAME PRESENTATION
+2.1 Visual direction
+Trailbound must be a modern 2D game that does not use pixel art.
+Do not use:
+Pixelated character designs.
+Retro 8-bit or 16-bit graphics.
+Pixel-art environments.
+Pixel-style battle scenes.
+Pixel-style icons or interfaces.
+Instead, use a polished modern 2D visual approach.
+The visual style may include:
+Illustrated characters.
+Smooth character animations.
+Modern cartoon/adventure artwork.
+Stylized environments.
+Layered scenery.
+Atmospheric backgrounds.
+Smooth transitions.
+Modern game UI.
+Clean, readable resource indicators.
+Attractive battle effects.
+Character transformation animations.
+The design should feel like a modern indie adventure game rather than an old arcade game.
+The game should have a consistent art direction across character selection, the journey, battle scenes, inventory, quests, character profiles, and growth sequences.
+2.2 Game world
+The developer/AI agent is responsible for designing:
+The game's world.
+Environment themes.
+Location names.
+Character appearances.
+Enemy designs.
+Weapon designs.
+Storyline.
+Quest themes.
+Battle arena appearance.
+Visual effects.
+Growth stages.
+The world should have a cohesive fantasy/adventure theme that makes the four locations feel like parts of one journey.
+2.3 Interface design
+The interface must be visually attractive but practical.
+The player must be able to easily identify:
+Selected character.
+Current level.
+Power.
+Speed.
+Stamina.
+Energy Cells.
+Steps accumulated.
+XP progress.
+Current location.
+Next objective.
+Enemy energy requirements.
+Equipped weapon.
+Available special ability.
+Ability cooldown.
+The game should prioritize minimal interaction while the player is physically walking. More detailed gameplay interactions should be available when the player has stopped moving.
+
+PART 3 — STEP TRACKING & RESOURCE ECONOMY
+3.1 Real-world step integration
+Trailbound must connect the player's actual walking activity to the game.
+The implementation should use the most appropriate available method for detecting and recording walking steps in the target development environment.
+The step tracking system should:
+Record steps automatically where supported.
+Continue accumulating steps without requiring continuous screen interaction.
+Connect recorded steps to the game’s Energy Cell and XP systems.
+Avoid double-counting recorded steps.
+Preserve accumulated step progress.
+Handle navigation between screens without resetting the step count.
+Avoid generating steps from stationary movement or artificial shaking where practical.
+The AI agent must investigate the actual technical limitations of the chosen platform and clearly report them.
+If real step tracking cannot be implemented reliably in the target environment, implement a clearly identified testing/simulation mode. Do not silently present simulated steps as genuine walking data.
+3.2 Energy Cell conversion
+Energy Cells are the main consumable resource used in the game.
+100 real-world steps = 1 Energy Cell.
+The game must preserve partial step progress toward the next Energy Cell.
+Example:
+Steps accumulated toward conversion
+Energy Cells earned
+50
+0
+100
+1
+150
+1 + 50 steps retained
+200
+2
+250
+2 + 50 steps retained
+300
+3
+
+Steps must not be discarded when a conversion happens.
+3.3 Energy Cell storage capacity
+The character has a maximum Energy Cell storage capacity of 20 Energy Cells.
+This capacity applies from the very beginning of the game, starting at Level 1.
+Rules:
+The player begins with 0 Energy Cells.
+The player must walk to earn Energy Cells.
+The maximum stored amount is 20.
+Energy Cells must never exceed 20.
+Steps recorded while the player is at maximum capacity must not create an overflow that can later be used to earn Energy Cells beyond the cap.
+If the player spends Energy Cells, subsequent walking can refill the available capacity.
+The UI must clearly display the current balance and the maximum capacity, for example 8/20.
+The storage cap must apply consistently to walking rewards, hiding recovery, battle rewards if any, and any other Energy Cell source.
+
+PART 4 — CHARACTER SELECTION & PROFILE
+4.1 Character selection
+The game begins with a character selection interface.
+Players choose one character to represent them throughout the game.
+Each character must have:
+A distinct design and appearance.
+A character name.
+A profile.
+Starting attributes.
+A unique special ability.
+An ability category.
+A physical growth/evolution progression.
+Character selection and character evolution are separate systems.
+Character selection determines which character the player begins with.
+Character evolution determines how the selected character physically changes as they progress through the game.
+The player must be able to see the available characters before selecting one and must later be able to see the selected character's growth stages.
+4.2 Initial attributes
+All characters begin with the following baseline attributes unless a character-specific design requires otherwise and the developer documents the change:
+Attribute
+Starting value
+Level
+1
+Power
+3
+Speed
+3
+Stamina capacity
+100
+Energy Cells
+0
+XP
+0
+
+Starting Power and Speed must be 3.
+No Energy Cells should be given to the player at the beginning. Walking is required to accumulate the resource.
+4.3 Character profile
+The character profile should include:
+Character name.
+Character appearance.
+Current level.
+Growth stage.
+Power.
+Speed.
+Stamina indicator.
+Energy Cell balance.
+XP progress.
+Special ability.
+Ability availability.
+Equipped weapon.
+The profile should be visually attractive and understandable without exposing unnecessary backend values.
+
+PART 5 — CHARACTER ATTRIBUTES
+5.1 Power
+Power determines:
+The strength of character strikes.
+The visual impact of attacks.
+Attack animations.
+The speed or effectiveness with which strikes are presented in battle.
+The character's relative combat performance and temporary battle-life depletion.
+Power increases by 3 points at every level-up.
+Power decreases by 1% of its current value when the character is defeated.
+Power does not independently determine whether the character wins or loses a battle.
+Energy Cells remain the decisive battle outcome condition.
+5.2 Speed
+Speed determines how fast the character moves through the game world during travel sequences.
+Speed increases by 3 points at each level-up.
+Speed should be reflected visually.
+The developer may implement progression-based travel animation changes. For example:
+Low speed: normal walking.
+Improved speed: brisk walking.
+Higher speed: jogging.
+Significantly improved speed: sprinting.
+These visual changes should be linked to actual character Speed values rather than occurring arbitrarily.
+Speed must not alter the real-world walking distance required for progress.
+5.3 Stamina
+Stamina determines how long the character can continue travelling before needing a break.
+Stamina capacity is 100.
+The internal value begins at 100.
+The interface may use a bar or percentage rather than explicitly displaying the number 100.
+Stamina depletes during journey activity.
+Higher-level characters lose stamina more slowly.
+When stamina becomes depleted, the character must rest before continuing journey movement.
+Stamina must not prevent real-world steps from being recorded.
+
+PART 6 — OBSTACLE SYSTEM
+There are two primary obstacle categories.
+6.1 Combat obstacles
+Combat obstacles are enemies that the character can fight.
+Examples include:
+Creatures.
+Hostile characters.
+Enemy guardians.
+Other opponents designed for the game's world.
+Combat obstacles have:
+An enemy name.
+A visual design.
+An enemy class.
+An Energy Cell requirement.
+A temporary battle health bar.
+A battle animation.
+An XP reward.
+The player makes the decision to attack or retreat.
+6.2 Non-combat obstacles
+Non-combat obstacles are environmental obstacles that the player must clear, overcome, or avoid.
+Examples:
+Fallen trees.
+Holes.
+Gaps.
+Environmental barriers.
+Other objects blocking the journey.
+These obstacles must have appropriate visual interactions.
+Examples:
+Jumping over a fallen tree.
+Dodging a hole.
+Clearing an obstruction.
+Moving past an environmental barrier.
+Successfully clearing a non-combat obstacle contributes XP toward the next level.
+
+PART 7 — COMBAT & BATTLE SIMULATION
+7.1 Battle initiation
+When a character encounters an enemy, the game displays:
+Enemy appearance.
+Enemy name/class.
+Enemy strength/difficulty.
+Required Energy Cells to defeat the enemy.
+Player's current Energy Cells.
+Attack option.
+Retreat option.
+The player decides whether to engage or retreat.
+Once the player chooses to attack, the battle is automatically simulated.
+The user does not control individual attacks.
+7.2 Battle arena
+Every combat encounter must transition into a dedicated battle scene or battle arena.
+The battle should visually show:
+The character.
+The enemy.
+The character's temporary life/health bar.
+The enemy's temporary life/health bar.
+Attacks.
+Weapon animations.
+Combat effects.
+Battle progression.
+Victory or defeat.
+The battle should not take too long. Animation duration should be controlled and appropriate for a mobile game.
+7.3 Energy Cell victory condition
+The Energy Cell requirement is the decisive condition for winning.
+The character wins if:
+Current Energy Cells ≥ Enemy's required Energy Cells
+The character loses if:
+Current Energy Cells < Enemy's required Energy Cells
+Equal amounts must count as sufficient.
+Example:
+Player Energy
+Enemy requirement
+Result
+6
+6
+Win
+10
+6
+Win
+5
+6
+Lose
+3
+12
+Lose
+
+Power, weapon strength, health bars, special ability animations, and battle effects must not override the Energy Cell-based outcome.
+7.4 Winning a battle
+When the player wins:
+The battle is simulated.
+The enemy's health bar depletes.
+The character's attacks are visually presented.
+Power and weapon strength influence the attack presentation.
+The enemy is defeated.
+The required Energy Cells for that battle are deducted from the player's balance.
+Enemy XP is awarded.
+Progression updates.
+A victory screen or reward presentation is shown.
+The player returns to the journey.
+Energy Cells must be deducted only once per completed battle.
+7.5 Losing a battle
+When the player loses:
+The battle is simulated.
+The character's health bar depletes.
+The enemy wins.
+The defeat sequence is shown.
+Defeat penalties are applied.
+The player loses one level.
+The player is returned to the game journey at the previous level, subject to the Level 1 minimum.
+The player must not lose all accumulated progress or restart the entire game.
+The defeat penalty is detailed in Part 10.
+7.6 Battle health
+Both the character and enemy have temporary health during combat.
+Health bars:
+Start full when the battle begins.
+Deplete during the battle.
+Visually represent the combat sequence.
+Reset for a new battle.
+The battle health is temporary and is not the same as the character's permanent Power, Speed, or Stamina.
+Power influences the simulated battle's visual performance and the rate of temporary life depletion.
+The battle health presentation should be consistent and visually understandable.
+
+PART 8 — RETREAT & HIDING
+8.1 Retreat purpose
+Retreat allows a player to avoid engaging an enemy when they believe they do not have sufficient Energy Cells to win.
+Retreat must be strategic. It should not be a way to escape every enemy without consequences.
+8.2 Retreat sequence
+When the player chooses to retreat:
+The character leaves the battle encounter.
+A hiding sequence begins.
+The character is visually shown hiding.
+The enemy initially loses sight of the character.
+A hiding timer begins.
+The character can recover Energy Cells during the hiding period.
+The player is informed of the hiding duration and the risk of staying too long.
+The character must not immediately emerge from hiding before the hiding period has ended.
+Default hiding duration: 60 seconds.
+The AI may adjust the exact recovery pacing if needed for balance, but must document the final values.
+8.3 Energy recovery while hiding
+Hiding allows the character to accumulate Energy Cells for a limited time.
+The hiding system should calculate whether the character can recover enough Energy Cells to meet the current enemy's required Energy Cell threshold.
+Example 1 — Recoverable shortfall:
+Current Energy Cells: 9.
+Enemy requirement: 11.
+Shortfall: 2.
+Hiding may provide the additional 2 Energy Cells needed.
+The player may wait until the required amount is obtained, then resume the encounter and win.
+Example 2 — Large shortfall:
+Current Energy Cells: 2.
+Enemy requirement: 12.
+Shortfall: 10.
+The hiding period provides only a limited recovery opportunity.
+The character cannot recover enough energy within the safe hiding duration.
+The character faces a decision: emerge early and face the enemy while underpowered, or stay too long and risk being detected.
+The player should not be able to exploit hiding to endlessly accumulate enough Energy Cells to defeat every enemy.
+8.4 Hiding detection
+When the hiding duration expires:
+If the character remains hidden, the enemy detects the hiding place.
+A detection animation/sequence occurs.
+The enemy approaches and attacks.
+A new battle encounter is triggered.
+The player must deal with the encounter.
+The enemy should be able to detect the character after the safe hiding window has expired.
+8.5 Anti-exploit retreat logic
+Retreat must not guarantee safety from an enemy when the player has failed to walk sufficiently to obtain the energy needed for that encounter.
+The system should calculate:
+Current Energy Cells.
+Enemy Energy Cell requirement.
+Energy shortfall.
+Energy recovery rate during hiding.
+Maximum safe hiding duration.
+Remaining time.
+Whether the required Energy Cells are realistically recoverable before detection.
+The game must avoid allowing an underpowered player to indefinitely hide, generate energy, and escape the consequences of insufficient walking.
+If a player has accumulated almost no walking progress and cannot reasonably recover the required Energy Cells during the hiding period, they must eventually face the enemy and the associated risk of defeat.
+The hiding system must balance a genuine tactical opportunity with the core principle that the player needs to walk to build resources.
+
+PART 9 — STAMINA & REST
+9.1 Stamina depletion
+Stamina depletes during the character's journey.
+The AI developer is responsible for defining the stamina depletion rate and progression-based scaling.
+The rate must be balanced so that:
+The character can travel meaningfully before resting.
+The player does not need to rest excessively.
+Higher-level characters become more efficient.
+Stamina remains relevant to the gameplay.
+The four-location progression is achievable within a reasonable test session.
+Stamina depletion must be slower at higher levels.
+9.2 Resting
+When stamina becomes depleted, the character can rest.
+The player has two recovery options.
+Time-based recovery
+The character rests.
+Stamina replenishes gradually over time.
+Energy Cells are not required.
+Energy Cell recovery
+1 Energy Cell restores 50 stamina.
+2 Energy Cells restore the full stamina capacity of 100.
+The game must prevent spending more Energy Cells than the player currently has.
+The maximum stamina must not exceed 100.
+The developer must define and document the time-based recovery rate and how it is implemented.
+Resting should pause journey progression until the character has recovered enough stamina to continue.
+Real-world steps must continue to be recorded independently of character stamina.
+
+PART 10 — DEFEAT PENALTIES & LEVEL REGRESSION
+Defeat must have consequences but must not erase the player's entire journey.
+When defeated, the character suffers the following penalties.
+10.1 Power penalty
+The character loses 1% of their current Power.
+The calculation must use the current Power value at the moment of defeat, not the original starting value.
+Example:
+Current Power = 100.
+Defeat penalty = 1%.
+New Power = 99.
+Fractional Power may be retained internally. The interface can round for display, but the calculation must not unintentionally eliminate the penalty.
+10.2 Energy Cell penalty
+The character loses half of the Energy Cells they had immediately before defeat.
+Example:
+Before defeat: 10 Energy Cells.
+After defeat: 5 Energy Cells.
+The penalty should be calculated from the pre-defeat balance, not from the Energy Cells remaining after the battle cost has already been deducted.
+The developer must define a consistent rounding rule for odd balances and document it.
+10.3 Level penalty
+The character loses one level when defeated.
+Example:
+Level 8 → Level 7.
+Level 5 → Level 4.
+Level 2 → Level 1.
+The character must not regress below Level 1.
+10.4 Attributes maintained
+Defeat does not reduce:
+Speed.
+Stamina capacity.
+Current stamina, except where the battle or resting system independently changes it.
+Weapon collection.
+Special weapons already collected.
+Selected character.
+Story identity or selected character.
+Power, Energy Cells, and Level are affected by defeat as described above.
+10.5 Progression consistency after level regression
+The developer must ensure that losing a level updates the character's level-dependent systems consistently.
+This includes:
+Current level.
+Power progression state.
+Speed progression state.
+XP threshold.
+Level-related stamina depletion modifier.
+Growth stage, if level-dependent.
+Current journey status.
+Enemy difficulty progression where applicable.
+Previously earned Speed must not be lost because of defeat.
+Previously earned Power level-up bonuses must not be erased wholesale. The defeat penalty is the agreed 1% current Power reduction, in addition to the level regression.
+The developer must report how XP and level regression are reconciled to prevent inconsistencies between level, attributes, and XP.
+
+PART 11 — XP SYSTEM & LEVELING
+11.1 Starting level
+The game starts at Level 1.
+There are four growth locations and four level-up milestones.
+The intended progression is:
+Level 1 → Level 2 → Level 3 → Level 4 → Level 5
+Each of the four locations represents one level-up milestone.
+The character starts at Level 1 and completes the four locations to reach Level 5.
+11.2 XP requirements increase with level
+The XP required to progress to the next level is not fixed at 100.
+The first level-up requires 100 XP.
+The second level-up requires 200 XP.
+Subsequent requirements increase as the character progresses.
+The AI developer must define an appropriate scaling formula for levels 3 and 4 of the growth journey, and document the exact XP requirements.
+The progression should be challenging but achievable within the four-location journey.
+11.3 XP contribution sources
+XP is earned through two main activities:
+Real-world walking steps.
+In-game obstacle and enemy progression.
+The original first-level contribution matrix is fixed.
+First level-up: Level 1 → Level 2
+Required XP: 100
+Activity
+Requirement
+XP contribution
+Real walking steps
+2,000 steps
+40 XP
+Non-combat obstacles
+Clear 5
+20 XP
+Enemy 1
+Defeat weakest enemy
+5 XP
+Enemy 2
+Defeat second enemy
+10 XP
+Enemy 3
+Defeat final/strongest enemy
+25 XP
+Total
+
+
+100 XP
+
+The underlying contribution rules are:
+50 steps = 1 XP.
+Five non-combat obstacles are required for the level.
+Each non-combat obstacle cleared = 4 XP.
+Three enemies must be defeated per level.
+Enemy 1 = 5 XP.
+Enemy 2 = 10 XP.
+Enemy 3 = 25 XP.
+These contribution values and activity rules are fixed.
+11.4 XP matrix scaling for subsequent levels
+The first level-up matrix must serve as the basis for scaling subsequent levels.
+For each subsequent level, the AI developer must:
+Increase the total XP requirement according to the level progression formula.
+Recalculate the step requirement.
+Recalculate the number of steps contributing toward the target XP.
+Determine how XP is distributed among non-combat obstacles.
+Determine how XP is distributed among the three enemy classes.
+Maintain the same underlying contribution logic where applicable.
+Produce a new XP contribution matrix for that level.
+Document the values used.
+The developer must not arbitrarily increase the XP requirement without also defining how the player can realistically earn it.
+For example, if a level requires 200 XP, the developer must explain how step XP, obstacle XP, and enemy XP combine to reach the requirement.
+The first level-up matrix is fixed. The subsequent scaling matrix is a developer-defined balancing decision that must be disclosed.
+11.5 XP carryover
+XP earned beyond the current level requirement must not be discarded.
+Example:
+Current XP: 90.
+New activity awards 20 XP.
+Total: 110 XP.
+Level requirement: 100 XP.
+The character levels up.
+The remaining 10 XP carries over to the next level.
+The new XP progress should therefore show 10 XP toward the next level, rather than resetting to zero.
+Carryover must work for all XP sources, including steps, obstacle clearing, and enemy defeats.
+11.6 Level-up conditions
+A character does not level up based solely on reaching the XP threshold.
+A level-up requires both:
+The required XP threshold for that level has been reached.
+The required progression activities for that level have been completed.
+For the intended level progression, the player must complete:
+Five non-combat obstacles.
+Three enemy defeats.
+If the player reaches the XP threshold but has not completed all required activities, they must remain at the current level.
+The game must clearly inform the player that XP is sufficient but the required encounters or obstacles remain incomplete.
+When both conditions are fulfilled, the level-up occurs automatically.
+The interface should communicate what is preventing progression.
+Example:
+XP requirement completed — 100/100
+Obstacles cleared — 5/5
+Enemies defeated — 2/3
+Defeat the remaining enemy to unlock your next level.
+Once the final condition is completed, the level-up triggers.
+11.7 Level-up rewards
+Each level-up grants:
++3 Power.
++3 Speed.
+Slower stamina depletion.
+Character growth/evolution at the designated location.
+Progression to the next storyline/location.
+Appropriate visual feedback.
+
+PART 12 — FOUR LOCATIONS & CHARACTER GROWTH
+12.1 Journey structure
+The game storyline contains four distinct locations.
+These locations are game-world destinations and do not have to correspond to real-world places.
+Each location represents one of the four level-up milestones:
+Location
+Level progression
+Milestone
+Location 1
+Level 1 → 2
+First character growth
+Location 2
+Level 2 → 3
+Second character growth
+Location 3
+Level 3 → 4
+Third character growth
+Location 4
+Level 4 → 5
+Final character growth for this version
+
+The character starts at Level 1 and reaches Level 5 through four growth milestones.
+12.2 Location design
+The AI developer should design four visually distinct environments.
+Each should have:
+A name.
+A unique atmosphere.
+Environmental artwork.
+A story purpose.
+A quest.
+Environmental obstacles.
+Enemy encounters.
+A milestone/growth event.
+The locations must feel like a connected journey, not four unrelated screens.
+12.3 Character growth
+The character physically grows at each location/milestone.
+The character must visibly change across the four stages.
+Growth may include:
+Size.
+Form.
+Appearance.
+New visual details.
+Armor or equipment changes.
+Other evolution features.
+The four growth stages must be distinguishable and presented through appropriate transitions or growth animations.
+The character's selected identity must remain consistent through evolution.
+12.4 Location quests
+Each location contains a mini-quest that contributes to the main storyline.
+The AI developer must design:
+The quest objective.
+Its relationship to the main storyline.
+The gameplay activity.
+The completion condition.
+The reward or progression feedback.
+Mini-quests should be connected to the overarching story.
+They should not be unrelated tasks that feel randomly added.
+12.5 Main storyline
+The game begins with an introductory storyline.
+The player may:
+View the introduction.
+Skip the introduction and start playing.
+The storyline must be available in the game world for the player to revisit if implemented within the interface.
+The main storyline and location mini-quests should form one coherent narrative.
+
+PART 13 — WEAPONS & TOOLS
+13.1 Collectible items
+Trailbound includes weapons and tools that players can discover and collect.
+Weapons/tools must:
+Have a name.
+Have a visual representation.
+Have a Power value.
+Have a rarity/classification.
+Be stored in the player's collection when obtained.
+Be viewable in the inventory/collection interface.
+The AI developer is responsible for the item designs, names, and visual themes.
+13.2 Item categories
+There are two weapon/tool categories:
+Normal weapons/tools
+Distributed throughout the game world.
+Randomized placement.
+Lower Power tier.
+Special weapons/tools
+Higher Power tier.
+Obtained through special locked chests.
+More valuable.
+Permanent once collected.
+13.3 Normal item randomization
+Normal weapons and tools must be placed using a randomization system.
+The randomization must determine eligible locations or encounters at which items appear.
+The game must not always place normal weapons in identical positions in every playthrough.
+The developer should use an appropriate randomization approach and document:
+How item locations are selected.
+Whether the randomization is seeded.
+Whether items can repeat.
+How duplicates are handled.
+Whether the randomized placement remains balanced and playable.
+Randomization must not cause progression to become impossible.
+13.4 Weapon Power hierarchy
+All weapons and tools have Power.
+Normal items may differ in Power, but:
+The highest Power value assigned to any normal weapon/tool must be lower than the lowest Power value assigned to a special weapon/tool.
+This hierarchy must be enforced programmatically, not merely followed when naming items.
+The game must prevent randomization or item generation from violating the Power tiers.
+13.5 Weapon equipping
+The player may equip one weapon at a time.
+The interface must allow the player to:
+View collected weapons/tools.
+View their Power.
+View rarity.
+Select a weapon.
+Equip one weapon.
+Unequip or replace the currently equipped weapon.
+See which weapon is active.
+The equipped weapon contributes to battle presentation and attack performance.
+Weapons do not replace the Energy Cell battle outcome condition.
+13.6 Permanent special weapons
+Special weapons remain permanently in the player's collection once collected.
+Defeat must not remove special weapons or previously collected weapons.
+A special weapon may be unequipped and replaced by another weapon, but it remains owned.
+
+PART 14 — SPECIAL WEAPON CHEST
+14.1 Chest appearance
+A special locked chest appears after the player defeats the second enemy in a level.
+The chest contains a special weapon/tool.
+The chest's contents are randomized according to the game's special weapon pool and level progression.
+14.2 Chest unlock cost
+The locked chest requires 4 Energy Cells to unlock.
+When the player has sufficient Energy Cells:
+They can unlock the chest.
+Four Energy Cells are deducted.
+The special weapon is revealed.
+The special weapon is added permanently to their collection.
+14.3 Chest collection without sufficient energy
+The player must be allowed to pick up the locked chest even if they do not currently have the required 4 Energy Cells.
+When this occurs:
+The chest is added to the player's inventory.
+It remains locked.
+It does not disappear.
+The player can return to it later.
+Once the player has 4 Energy Cells, they may unlock it.
+Unlocking deducts 4 Energy Cells.
+The item is then added to their collection.
+14.4 Special item progression
+Special weapon Power must scale with progression.
+A special weapon obtained at an early stage must generally have lower Power than a special weapon obtained at a later level.
+The developer must establish a balanced special weapon progression and document the Power ranges and randomization rules.
+Randomized chest contents must be appropriate for the level at which the chest is obtained.
+
+PART 15 — CHARACTER SPECIAL ABILITIES
+15.1 Unique abilities
+Each character has a unique special ability.
+Abilities are designed by the AI developer and should make characters feel different rather than simply having different appearances.
+The abilities may be:
+Battle-based.
+Journey-based.
+Defensive.
+Evasion-based.
+Utility-based.
+Other appropriate abilities.
+The developer must classify each ability according to where and how it can be used.
+15.2 Ability classification
+Abilities should be classified into two main groups.
+Battle abilities
+These are abilities that can be activated during the battle scene.
+Examples:
+Special attack.
+Rapid strikes.
+Weapon-based cinematic move.
+Powerful strike.
+Other combat effects.
+Battle abilities may trigger cinematic combat sequences.
+Journey abilities
+These are abilities that can be activated during the character's journey or an encounter before entering a battle.
+Examples:
+Invisibility.
+Temporary evasion.
+Escape.
+Other journey-related advantages.
+The developer must identify the context in which each ability is usable and enforce those restrictions.
+15.3 Ability example: Invisibility
+An invisibility ability may allow a character to disappear temporarily when encountering an enemy.
+When activated:
+The character becomes visually invisible.
+The enemy loses the ability to detect the character during the active duration.
+The character can escape the specific encounter.
+The character remains invisible until the ability's active duration expires.
+The character becomes visible again after the ability is depleted.
+The ability enters cooldown after activation.
+The game must not allow invisibility to remain permanently active.
+15.4 Ability example: Thousand Strikes
+A battle-based ability may trigger a cinematic move such as rapid weapon strikes.
+When activated:
+A cinematic sequence plays.
+The character performs the special move.
+The animation should use the character's equipped weapon where appropriate.
+The opponent's temporary battle health is reduced by a defined amount or percentage.
+The move visually communicates that the ability has been used.
+The developer must define ability effects and document them.
+15.5 Ability cooldown
+Abilities must have a cooldown/recharge system.
+After an ability is activated:
+It becomes unavailable.
+A cooldown begins.
+The UI displays its cooldown state.
+The ability cannot be activated again until it recharges.
+It becomes available when the cooldown is complete.
+Cooldown duration is at the developer's discretion.
+15.6 Special ability limitations
+Special abilities enhance the gameplay experience but do not arbitrarily replace the game's core resource rules.
+The developer must document whether an ability:
+Avoids an encounter.
+Alters a battle animation.
+Damages temporary enemy health.
+Changes the outcome of an encounter.
+Provides another advantage.
+Where an ability affects a battle outcome, the implementation must clearly explain how this interacts with the Energy Cell-based win/loss rules.
+
+PART 16 — INVENTORY & WEAPON COLLECTION
+The game must have a dedicated weapon/tool collection interface.
+The interface should show:
+All collected items.
+Normal weapons.
+Special weapons.
+Item names.
+Item Power.
+Rarity.
+Item visuals.
+Equipped item.
+Locked chests.
+Chest unlock status.
+The player must be able to inspect collected items.
+The player must be able to equip one weapon at a time.
+Special weapons remain permanently owned once collected.
+Locked chests must remain in the inventory until unlocked.
+Inventory state must persist between game screens, battles, level changes, and defeats.
+
+PART 17 — LEVEL PROGRESSION & LOCATION GATING
+17.1 Level milestones
+Trailbound has four growth milestones in this version.
+The player progresses:
+Level 1 → Location 1 → Level 2 → Location 2 → Level 3 → Location 3 → Level 4 → Location 4 → Level 5
+Each location corresponds to a level-up.
+The developer must connect the following:
+XP requirements.
+Required obstacle completion.
+Required enemy defeats.
+Quest completion.
+Location progression.
+Character growth.
+Level-up rewards.
+17.2 Required activities per level
+The first-level progression rules require:
+2,000 walking steps worth of XP contribution (40 XP).
+Five non-combat obstacles cleared (20 XP).
+Three enemies defeated (40 XP).
+100 total XP.
+Completion of the required encounters/obstacles.
+Subsequent levels must use the documented scaling XP matrix while maintaining the underlying contribution logic.
+17.3 Level-up event
+When all level-up requirements are met:
+Trigger the level-up automatically.
+Update the level.
+Add 3 Power.
+Add 3 Speed.
+Improve stamina efficiency.
+Update the character growth stage.
+Trigger the associated location milestone.
+Present the growth animation.
+Update the XP progress.
+Present the next objective.
+The player must be able to clearly understand what has changed.
+
+PART 18 — GAME STATE & PERSISTENCE
+The game must maintain persistent state across the experience.
+The following data must be preserved:
+Character
+Selected character.
+Level.
+Power.
+Speed.
+Stamina capacity.
+Current stamina.
+Growth stage.
+Special ability.
+Ability cooldown state.
+Walking & resources
+Total recorded steps.
+Partial steps toward next Energy Cell.
+Energy Cell balance.
+Maximum Energy Cell capacity of 20.
+XP.
+Partial XP progress.
+Level-specific XP requirements.
+Progression
+Current location.
+Location milestones completed.
+Quests completed.
+Non-combat obstacles cleared.
+Enemies defeated.
+Current enemy progression.
+Current level-up requirements.
+Current journey state.
+Inventory
+Collected weapons.
+Weapon Power.
+Rarity.
+Equipped weapon.
+Special weapons owned.
+Locked chests.
+Unlocked chest state.
+Inventory contents.
+Game state
+Current game scene/state.
+Battle state.
+Retreat/hiding state.
+Stamina resting state.
+Pending level-up.
+Character growth events.
+State must not be lost when the user navigates to another screen or returns to the game.
+The developer must identify the persistence mechanism used and its limitations.
+
+PART 19 — GAME SCREEN & INTERFACE REQUIREMENTS
+The developer is responsible for designing a modern, coherent mobile-first interface.
+The game should include appropriate screens and interfaces for:
+Opening/title screen.
+Story introduction.
+Story skip.
+Character selection.
+Main journey/gameplay.
+Character profile.
+Character growth/evolution.
+Level progression.
+XP and Energy Cell tracking.
+Battle arena.
+Attack/retreat decision.
+Hiding scene.
+Victory.
+Defeat.
+Rest/stamina recovery.
+Environmental obstacle interactions.
+Location quests.
+Special weapon chest.
+Inventory.
+Weapon collection.
+Weapon equipping.
+Special ability activation.
+Ability cooldown.
+Game settings or other necessary navigation.
+The developer may arrange the screens and navigation in a way that best suits the game, but all required features must be accessible.
+The interface must be mobile-friendly.
+Buttons and navigation elements must actually function.
+No dead buttons, inaccessible tabs, broken transitions, or placeholder controls that appear functional but do nothing.
+The interface should not require excessive phone interaction while the player is walking.
+
+PART 20 — DEVELOPMENT DISCRETION & DESIGN DECISIONS
+The following decisions have been delegated to the developer/AI agent.
+The developer is expected to make these decisions rather than return the entire design process to the project owners.
+However, every decision must be documented in the final implementation report.
+20.1 Character design
+Character names.
+Character appearance.
+Character personalities where relevant.
+Character-specific ability.
+Ability classification.
+Growth stages.
+20.2 Combat
+Enemy names.
+Enemy appearance.
+Enemy classes.
+Enemy strength.
+Energy Cell requirements.
+Battle animation duration.
+Battle presentation.
+Health bar depletion timing.
+Special ability effects.
+Enemy Energy Cell requirements must be balanced according to the level and intended difficulty.
+20.3 Storyline
+Main story.
+Four location names.
+Location descriptions.
+Location mini-quests.
+Character growth appearance.
+Story progression.
+20.4 Weapons & tools
+Item names.
+Item visuals.
+Normal weapon types.
+Special weapon types.
+Power values.
+Normal item randomization.
+Special chest randomization.
+Weapon cinematic moves.
+20.5 Stamina
+Stamina depletion rate.
+Level-dependent stamina scaling.
+Time-based recovery rate.
+Rest duration/recovery interval.
+Travel animation speed.
+Speed-based travel visual progression.
+20.6 Special abilities
+Ability designs.
+Battle/journey classification.
+Ability effects.
+Active duration.
+Cooldown duration.
+Visual effect.
+20.7 Interface
+UI layout.
+Navigation structure.
+Battle arena style.
+Animation design.
+Visual effects.
+Color palette.
+Typography.
+Character profile presentation.
+Inventory presentation.
+20.8 Developer discretion restrictions
+The developer must not change the following fixed rules without explicitly identifying the conflict and requesting approval:
+100 steps = 1 Energy Cell.
+50 steps = 1 XP.
+Energy Cell maximum capacity = 20.
+Starting Energy Cells = 0.
+Starting Level = 1.
+Starting Power = 3.
+Starting Speed = 3.
+Stamina capacity = 100.
+First level-up requirement = 100 XP.
+Second level-up requirement = 200 XP.
+XP carryover.
+Five non-combat obstacles per level.
+4 XP per non-combat obstacle.
+Three enemy defeats per level.
+Enemy XP: 5, 10, and 25.
+Four growth locations.
+Four level-ups from Level 1 to Level 5.
++3 Power per level-up.
++3 Speed per level-up.
+1% current Power loss upon defeat.
+Half of pre-defeat Energy Cells lost upon defeat.
+One-level regression upon defeat, with Level 1 minimum.
+Speed maintained after defeat.
+Stamina maintained after defeat unless independently affected by the stamina system.
+1 Energy Cell = 50 stamina.
+2 Energy Cells = full stamina recovery.
+Enemy victory condition based on sufficient Energy Cells.
+Winning battle Energy Cell deduction.
+Retreat/hiding limited to a safe duration.
+Special chest appears after the second enemy.
+Special chest unlocking costs 4 Energy Cells.
+Special weapons are permanent collectibles.
+One equipped weapon at a time.
+Modern 2D, non-pixel-art visual style.
+
+PART 21 — TECHNICAL IMPLEMENTATION REQUIREMENTS
+The AI developer must implement the game in a way that allows its core systems to work together.
+21.1 Architecture
+Game logic should be organized into separate systems where practical, such as:
+Step tracking.
+Energy Cell management.
+XP management.
+Level progression.
+Character attributes.
+Stamina.
+Combat.
+Enemy management.
+Retreat/hiding.
+Abilities.
+Inventory.
+Weapon management.
+Quest progression.
+Location progression.
+Character growth.
+Game-state persistence.
+Avoid placing the entire game logic in one large, difficult-to-maintain component.
+21.2 Consistent game state
+There must be a single reliable source of truth for game state.
+For example, when Energy Cells are spent during combat, the value must update everywhere it appears.
+When Power is reduced after defeat, the profile, battle system, and progression system must use the updated value.
+When the player levels up, the character attributes, growth stage, location progression, and next-level XP requirement must all update consistently.
+21.3 Avoid false functionality
+Do not create controls or features that only appear functional.
+Every visible button, tab, interaction, and action must either:
+Work as intended.
+Be explicitly identified as unavailable.
+Be intentionally disabled with a clear explanation.
+The prototype should not pretend to implement a feature that is only a static visual.
+21.4 Development mode
+If real step detection or another platform-dependent feature is not available, create a testing mechanism that allows the developer to test the game.
+Testing mechanisms must be clearly identified.
+Do not allow testing controls to be confused with actual gameplay tracking.
+Where appropriate, the testing environment may allow controlled step inputs, resource testing, encounter testing, or other QA actions.
+
+PART 22 — TESTING & VALIDATION
+The developer must test the implemented systems, not simply state that the game has been completed.
+At minimum, test the following.
+22.1 Step and Energy Cell tests
+99 steps produce 0 Energy Cells.
+100 steps produce 1 Energy Cell.
+Partial step progress is preserved.
+Steps are not double-counted.
+Energy Cells cannot exceed 20.
+Walking while at maximum Energy capacity does not generate spendable overflow.
+Spending Energy Cells allows the player to refill capacity through walking.
+Energy Cells are updated consistently across all screens.
+22.2 XP tests
+50 steps = 1 XP.
+2,000 steps = 40 XP.
+Clearing a non-combat obstacle awards 4 XP.
+Defeating Enemy 1 awards 5 XP.
+Defeating Enemy 2 awards 10 XP.
+Defeating Enemy 3 awards 25 XP.
+XP is awarded only once for the same activity.
+XP beyond the current requirement carries over.
+XP alone does not trigger level-up if required activities are incomplete.
+Level-up occurs automatically when both conditions are fulfilled.
+22.3 Battle tests
+Test:
+Energy Cells equal the enemy requirement → win.
+Energy Cells exceed the enemy requirement → win.
+Energy Cells below the enemy requirement → lose.
+Energy Cell deduction on victory.
+Energy Cell deduction occurs only once.
+Battle health animation completes correctly.
+Power influences battle presentation but does not replace the Energy Cell outcome.
+Equipped weapon affects attack presentation.
+Battle ability triggers correctly.
+Battle outcome updates XP and progression correctly.
+22.4 Defeat tests
+Test:
+Power loses 1% of current value.
+Energy Cells are halved based on the pre-defeat balance.
+Level regresses by one.
+Level never falls below 1.
+Speed remains unchanged.
+Stamina remains unchanged unless independently altered by the battle/stamina rules.
+Collected weapons remain.
+Special weapons remain.
+Game progression is not completely reset.
+Level-dependent systems update after regression.
+22.5 Retreat tests
+Test:
+Player can choose retreat.
+Character enters visible hiding state.
+Hiding timer starts.
+Energy recovery occurs.
+Character does not emerge prematurely.
+Player can emerge after the safe hiding period.
+Energy recovery is capped at 20.
+The system calculates the enemy Energy Cell shortfall.
+Small recoverable shortfalls can be recovered within the safe hiding window.
+Large shortfalls cannot be exploited by indefinitely hiding.
+Remaining beyond the safe duration triggers enemy detection.
+Enemy detection triggers another encounter.
+Retreat does not award enemy XP.
+Retreat does not consume the enemy's victory Energy Cell cost.
+22.6 Stamina tests
+Test:
+Stamina depletes during travel.
+Stamina does not exceed 100.
+Resting restores stamina over time.
+1 Energy Cell restores 50 stamina.
+2 Energy Cells restore full stamina.
+The player cannot spend unavailable Energy Cells.
+Stamina depletion is slower at higher levels.
+Zero stamina affects character journey movement correctly.
+Real steps continue to be recorded.
+Level regression updates the stamina efficiency modifier correctly.
+22.7 Chest and inventory tests
+Test:
+Chest appears after the second enemy is defeated.
+Player can pick up a chest with insufficient Energy Cells.
+Locked chest is stored.
+Chest can be unlocked later.
+Four Energy Cells are deducted once.
+Special item is added to inventory.
+Special item remains permanently owned.
+Normal item randomization works.
+Randomization does not break progression.
+Normal weapon Power never equals or exceeds the weakest special weapon Power.
+Only one weapon can be equipped.
+Switching weapons updates the active weapon.
+Inventory remains intact after defeat and level regression.
+22.8 Character ability tests
+Test:
+Every selectable character has a unique ability.
+Ability classification is correct.
+Journey abilities work during the journey.
+Battle abilities work in the battle scene.
+Invisibility allows temporary escape when implemented.
+Invisibility expires.
+Abilities enter cooldown.
+Cooldown prevents repeated activation.
+Abilities become available again.
+Weapon-dependent cinematic moves use the correct weapon.
+Ability effects do not silently violate core battle rules.
+22.9 Location & progression tests
+Test:
+Four distinct locations exist.
+Four locations correspond to four level-up milestones.
+Level 1 to Level 5 progression is correctly represented.
+Every location has a mini-quest.
+Mini-quests connect to the main storyline.
+Every location triggers character growth.
+Character growth stages are visually distinguishable.
+Location progression does not occur prematurely.
+Level progression is synchronized with XP and required encounters.
+Defeat regression does not corrupt location or growth state.
+22.10 Interface tests
+Test:
+All navigation works.
+All tabs are accessible.
+Screens are mobile-friendly.
+Buttons work.
+No dead buttons.
+No broken navigation.
+Battle scenes render correctly.
+Inventory works.
+Character profile updates.
+Resource displays update.
+Growth animations work.
+Story can be skipped.
+Game state persists when navigating.
+The game can be resumed correctly.
+
+PART 23 — REQUIRED FINAL IMPLEMENTATION REPORT
+When development is complete, the AI developer must return a detailed implementation report.
+This report is mandatory. It must not simply say "Game completed" or "All features implemented."
+The report must allow the project owners to compare the original requirements against the actual implementation and identify errors.
+23.1 Implementation summary
+Provide a brief summary of:
+What was built.
+Platform/framework used.
+How the game is structured.
+How the game is launched.
+How game state is stored.
+What is functional.
+What remains incomplete.
+23.2 Requirement-by-requirement implementation matrix
+For every requirement in this document, provide a status.
+Use the following statuses:
+Implemented & tested — implemented and tested successfully.
+Implemented, not fully tested — code exists, but testing is incomplete.
+Partially implemented — only some aspects work.
+Simulated — behavior is simulated rather than genuinely integrated.
+Not implemented — not built.
+Blocked — could not be implemented due to technical/environmental limitations.
+Use a matrix similar to:
+| Requirement | Status | Implementation details | Test performed | Known issue |
+|---|---|---|---|
+| Real step integration | Simulated / Implemented | Describe method | Describe test |
+| Energy Cell conversion | Implemented & tested | 100 steps = 1 cell | None |
+| Energy storage cap | Implemented & tested | Maximum 20 | None |
+| XP system | Implemented & tested | 50 steps = 1 XP | None |
+| Combat system | Implemented & tested | Auto battle | None |
+| Retreat | Implemented & tested | Timed hiding | None |
+| Level regression | Implemented & tested | One level lost | None |
+| Character evolution | Implemented & tested | Four milestones | None |
+| Inventory | Implemented & tested | Collection and equipping | None |
+The report must include the complete matrix for all requirements, not just selected examples.
+23.3 Developer discretion decisions
+Document every major decision made where the original specification left implementation to the developer.
+Include:
+Initial character designs.
+Character abilities.
+Ability classification.
+Ability cooldowns.
+Ability active durations.
+Enemy classes.
+Enemy Energy Cell requirements.
+Battle timing.
+Normal weapon Power range.
+Special weapon Power range.
+Weapon randomization logic.
+Chest randomization logic.
+Chest contents.
+Stamina depletion rate.
+Stamina recovery rate.
+Stamina recovery interval.
+XP scaling formula.
+XP matrix for Levels 2, 3, and 4.
+Step requirements at each level.
+Obstacle XP distribution.
+Enemy XP distribution.
+Level-up gating.
+Level regression reconciliation.
+Character evolution designs.
+Four location names.
+Main storyline.
+Location quests.
+Travel animation progression.
+Hiding recovery logic.
+Hiding detection logic.
+Any other decision made on behalf of the project owners.
+For each decision, explain:
+What was decided.
+Why it was decided.
+How it was implemented.
+Where the project owners can find or change it.
+23.4 XP scaling matrix
+Return the actual matrices used in the implementation.
+Example:
+| Level progression | Total XP required | Step XP | Obstacle XP | Enemy XP | Step requirement | Obstacles | Enemies |
+|---|---:|---:|---:|---:|---:|---:|
+| Level 1 → 2 | 100 | 40 | 20 | 40 | 2,000 | 5 | 3 |
+| Level 2 → 3 | 200 | Document | Document | Document | Document | 5 | 3 |
+| Level 3 → 4 | Document | Document | Document | Document | Document | 5 | 3 |
+| Level 4 → 5 | Document | Document | Document | Document | Document | 5 | 3 |
+The final values must be the actual implemented values.
+Do not return a matrix with "TBD" if the system has already been implemented.
+Explain how the contributions were scaled and whether the same contribution ratios were maintained.
+23.5 Ability report
+Provide an ability table for every character.
+| Character | Ability | Category | Active effect | Duration | Cooldown | Battle outcome impact |
+|---|---|---|---|---|---|
+The developer must report how abilities work and how they interact with combat, retreat, and journey progression.
+23.6 Weapon report
+Provide:
+Complete normal weapon list.
+Complete special weapon list.
+Power ranges.
+Rarity tiers.
+Weapon cinematic effects.
+Randomization rules.
+Chest contents.
+Level-based item progression.
+Confirmation that normal weapon Power never exceeds special weapon Power.
+Confirmation that one weapon is equipped at a time.
+Confirmation that special weapons are permanent.
+23.7 Testing report
+For every test category:
+Test case.
+Expected outcome.
+Actual outcome.
+Pass/fail.
+Bug or limitation.
+Report actual results, not assumptions.
+23.8 Known issues
+Provide a clear list of:
+Bugs.
+Incomplete features.
+Unsupported functions.
+Technical limitations.
+Simulated mechanics.
+Mobile compatibility problems.
+Step-tracking limitations.
+Persistence limitations.
+Anything that could affect testing.
+Do not hide incomplete work behind visual placeholders.
+23.9 Changes made to the original specification
+If anything was changed from the original specification, report it.
+For every deviation, provide:
+Original requirement.
+Implemented change.
+Reason.
+Impact on gameplay.
+Whether project-owner approval is needed.
+Do not make silent changes.
+23.10 Testing instructions
+Provide clear instructions on how project owners can manually test the game.
+Include:
+How to launch it.
+How to select a character.
+How to begin walking/step tracking.
+How to use test/simulation mode if available.
+How to test Energy Cells.
+How to test battles.
+How to test defeat.
+How to test retreat.
+How to test stamina.
+How to test chests.
+How to test abilities.
+How to test level-ups.
+How to test character growth.
+How to reset the game for a new test.
+Provide any developer/test controls or shortcuts that exist and identify them clearly.
+23.11 Final handoff
+The final response must include:
+Completed game link or run instructions.
+Implementation summary.
+Requirement matrix.
+Developer discretion decisions.
+XP scaling matrices.
+Character and ability report.
+Weapon report.
+Testing results.
+Known issues.
+Changes from original requirements.
+Manual testing instructions.
+What remains to be completed.
+
+PART 24 — FINAL DEVELOPMENT INSTRUCTION
+Build Trailbound as a functional, playable, modern 2D mobile-first adventure game.
+Do not treat this brief as a request to create a static mockup.
+Implement the actual game logic and connect the systems.
+Walking must feed into Energy Cells and XP.
+Energy Cells must affect battles, hiding recovery, stamina recovery, and chest unlocking.
+Combat must be automatically simulated, with player decisions limited to the intended gameplay choices.
+Defeat must apply the agreed penalties and level regression.
+XP must accumulate, carry over, scale by level, and be gated by the required activities.
+Four distinct locations must represent four level-up milestones from Level 1 to Level 5.
+Each location must contribute to the storyline and character growth.
+Weapons must be collectible, randomized appropriately, have Power values, and be usable through the equipped weapon system.
+Special weapons must be obtained through locked chests, with the chest remaining collectible even when the player cannot afford to unlock it immediately.
+Characters must have unique abilities, correctly classified into battle or journey contexts, with active durations and cooldowns.
+Stamina must affect journey progression and support time-based or Energy Cell-based recovery.
+The interface must be visually polished, modern, non-pixel 2D, accessible on mobile, and responsive to game state.
+All systems must be connected and tested.
+Make reasonable implementation decisions where discretion has been granted. Do not stop development to ask the project owners to design every detail themselves.
+Finally, return the mandatory implementation report. We need to be able to inspect what was built, compare it against this specification, identify mistakes, and test the game ourselves.
+The priority is a genuinely functional and cohesive game experience that follows the specified game logic—not merely an attractive visual prototype.
+
