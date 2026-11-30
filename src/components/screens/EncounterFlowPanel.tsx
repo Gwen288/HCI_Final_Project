@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ChevronRight,
@@ -37,6 +38,7 @@ interface EncounterFlowPanelProps {
   onActivateAbility: () => void;
   onBypassWithShadowVeil?: () => void;
   onDecisionPhaseChange?: (isDecision: boolean) => void;
+  dialogueOverlayTarget?: HTMLElement | null;
 }
 
 export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
@@ -53,6 +55,7 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
   onActivateAbility,
   onBypassWithShadowVeil,
   onDecisionPhaseChange,
+  dialogueOverlayTarget,
 }) => {
   const charId = state.selectedCharacterId ?? 'kaelen';
   const charDef = CHARACTERS[charId];
@@ -196,168 +199,162 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
     fn();
   };
 
+  const renderIntoViewportOverlay = (content: React.ReactNode) =>
+    dialogueOverlayTarget ? createPortal(content, dialogueOverlayTarget) : content;
+
   if (phase === 'approaching') {
-    return (
-      <div
-        data-encounter-phase="approaching"
-        className="rounded-xl bg-[#101815]/95 border border-[#E7DEC8]/20 px-4 py-3 flex items-center justify-between gap-3"
-      >
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-amber-300">
-            Trail Encounter · Incoming Threat
-          </p>
-          <p className="font-display text-sm sm:text-base font-bold text-[#F4EFE4] truncate">
-            {enemy.name} — {conversation.enemySubline}...
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleSkipDialogue}
-          className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-[#E7DEC8]/15 text-xs font-semibold text-[#E7DEC8] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <FastForward className="w-3.5 h-3.5" />
-          <span>Skip</span>
-        </button>
-      </div>
-    );
-  }
-
-  if (phase === 'player_speaks') {
-    return (
-      <div
-        data-encounter-phase="player_speaks"
-        className="rounded-xl bg-[#101815]/95 border border-amber-400/45 p-3.5 sm:p-4 space-y-3 shadow-lg"
-      >
+    return renderIntoViewportOverlay(
+      <div className="px-2.5 sm:px-5 pb-2.5 sm:pb-4 pointer-events-none flex justify-center">
         <div
-          role="button"
-          tabIndex={0}
-          onClick={handleContinueDialogue}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              handleContinueDialogue();
-            }
-          }}
-          aria-label={`${conversation.playerSpeaker} speaking. Tap to continue.`}
-          className="flex items-start gap-3.5 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 rounded-lg"
+          data-encounter-phase="approaching"
+          className="pointer-events-auto w-full max-w-2xl rounded-2xl bg-[#0E1613]/88 backdrop-blur-md border border-[#E7DEC8]/25 shadow-[0_10px_28px_rgba(0,0,0,0.55)] px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-3"
         >
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#0B120F] border border-amber-400/40 overflow-hidden flex items-end justify-center p-1 shrink-0">
-            <CharacterArt
-              characterId={charId}
-              stage={state.growthStage}
-              equippedWeaponId={state.equippedWeaponId}
-              pose="idle"
-              facing="right"
-              disablePoseCss
-              className="w-full h-full"
-            />
-          </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="font-display text-base sm:text-lg font-bold text-[#F59E0B]">
-                {conversation.playerSpeaker}
-              </span>
-              <span className="text-[11px] text-[#B8B2A4]">
-                {conversation.playerSubline}
-              </span>
-            </div>
-            <p className="text-sm sm:text-[15px] text-[#F4EFE4] leading-relaxed font-medium">
-              “{conversation.playerLine}”
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-amber-300">
+              Trail Encounter · Incoming Threat
+            </p>
+            <p className="font-display text-sm sm:text-base font-bold text-[#F4EFE4] truncate">
+              {enemy.name} — {conversation.enemySubline}...
             </p>
           </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E7DEC8]/10">
-          <span className="text-[11px] text-[#B8B2A4]">
-            Dialogue 1 of 2 · Tap line to continue
-          </span>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleSkipDialogue}
-              className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-[#E7DEC8]/15 text-xs font-medium text-[#C7C0B0] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-            >
-              <FastForward className="w-3.5 h-3.5" />
-              <span>Skip</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleContinueDialogue}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-            >
-              <span>Continue</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSkipDialogue}
+            className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-[#E7DEC8]/15 text-xs font-semibold text-[#E7DEC8] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <FastForward className="w-3.5 h-3.5" />
+            <span>Skip</span>
+          </button>
         </div>
       </div>
     );
   }
 
-  if (phase === 'enemy_speaks') {
-    return (
-      <div
-        data-encounter-phase="enemy_speaks"
-        className="rounded-xl bg-[#101815]/95 border border-rose-400/45 p-3.5 sm:p-4 space-y-3 shadow-lg"
-      >
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={handleContinueDialogue}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              handleContinueDialogue();
-            }
-          }}
-          aria-label={`${conversation.enemySpeaker} speaking. Tap to continue to choices.`}
-          className="flex items-start gap-3.5 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70 rounded-lg"
-        >
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#191113] border border-rose-400/40 overflow-hidden flex items-end justify-center p-1 shrink-0">
-            <EnemyArt
-              visualType={enemy.visualType}
-              pose="idle"
-              facing="left"
-              disableCssAnim
-              className="w-full h-full"
-            />
-          </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="font-display text-base sm:text-lg font-bold text-rose-300">
-                {conversation.enemySpeaker}
-              </span>
-              <span className="text-[11px] text-[#B8B2A4]">
-                {enemy.enemyClass} · {enemy.difficultyLabel}
-              </span>
-            </div>
-            <p className="text-sm sm:text-[15px] text-[#F4EFE4] leading-relaxed font-medium">
-              “{conversation.enemyLine}”
-            </p>
-          </div>
-        </div>
+  if (phase === 'player_speaks' || phase === 'enemy_speaks') {
+    const isPlayerTurn = phase === 'player_speaks';
+    const speakerName = isPlayerTurn ? conversation.playerSpeaker : conversation.enemySpeaker;
+    const speakerSubline = isPlayerTurn
+      ? conversation.playerSubline
+      : `${enemy.enemyClass} · ${enemy.difficultyLabel}`;
+    const lineText = isPlayerTurn ? conversation.playerLine : conversation.enemyLine;
+    const stepHint = isPlayerTurn
+      ? 'Dialogue 1 of 2 · Tap to continue'
+      : 'Dialogue 2 of 2 · Tap to decide';
+    const continueLabel = isPlayerTurn ? 'Continue' : 'Decide';
 
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E7DEC8]/10">
-          <span className="text-[11px] text-[#B8B2A4]">
-            Dialogue 2 of 2 · Tap line to decide
-          </span>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleSkipDialogue}
-              className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-[#E7DEC8]/15 text-xs font-medium text-[#C7C0B0] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-            >
-              <FastForward className="w-3.5 h-3.5" />
-              <span>Skip</span>
-            </button>
-            <button
-              type="button"
+    return renderIntoViewportOverlay(
+      <div className="px-2.5 sm:px-5 pb-2.5 sm:pb-4 pointer-events-none flex justify-center">
+        <div
+          data-encounter-phase={phase}
+          className="pointer-events-auto relative w-full max-w-2xl pt-4 sm:pt-5"
+        >
+          {/* Main horizontal RPG dialogue panel */}
+          <div
+            className={`relative rounded-2xl bg-[#0E1613]/90 backdrop-blur-md border shadow-[0_12px_32px_rgba(0,0,0,0.65)] pl-3.5 sm:pl-5 pr-[96px] sm:pr-[132px] pt-3 pb-2.5 sm:pt-3.5 sm:pb-3 space-y-2 ${
+              isPlayerTurn ? 'border-amber-400/50' : 'border-rose-400/50'
+            }`}
+          >
+            <div
+              role="button"
+              tabIndex={0}
               onClick={handleContinueDialogue}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-[#0D8A5F] hover:bg-[#0B7450] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleContinueDialogue();
+                }
+              }}
+              aria-label={
+                isPlayerTurn
+                  ? `${speakerName} speaking. Tap to continue.`
+                  : `${speakerName} speaking. Tap to continue to choices.`
+              }
+              className={`cursor-pointer text-left rounded-lg space-y-1 focus-visible:outline-none focus-visible:ring-2 ${
+                isPlayerTurn
+                  ? 'focus-visible:ring-amber-400/70'
+                  : 'focus-visible:ring-rose-400/70'
+              }`}
             >
-              <span>Decide</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+              {/* Upper-left speaker nameplate */}
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span
+                  className={`font-display text-sm sm:text-base font-bold tracking-wide ${
+                    isPlayerTurn ? 'text-[#F59E0B]' : 'text-rose-300'
+                  }`}
+                >
+                  {speakerName}
+                </span>
+                <span className="text-[11px] text-[#B8B2A4] truncate">
+                  {speakerSubline}
+                </span>
+              </div>
+
+              {/* Dialogue text to the left of the portrait */}
+              <p className="text-[13px] sm:text-[15px] text-[#F4EFE4] leading-snug sm:leading-relaxed font-medium">
+                “{lineText}”
+              </p>
+            </div>
+
+            {/* Continue / Skip footer row */}
+            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#E7DEC8]/10">
+              <span className="hidden sm:inline text-[11px] text-[#B8B2A4]">
+                {stepHint}
+              </span>
+              <span className="sm:hidden text-[10px] text-[#B8B2A4]">
+                {isPlayerTurn ? '1 of 2' : '2 of 2'}
+              </span>
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleSkipDialogue}
+                  className="min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-[#E7DEC8]/15 text-xs font-medium text-[#C7C0B0] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <FastForward className="w-3.5 h-3.5" />
+                  <span>Skip</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleContinueDialogue}
+                  className={`min-h-[34px] sm:min-h-[36px] px-3 sm:px-3.5 py-1 rounded-lg text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                    isPlayerTurn
+                      ? 'bg-[#D97706] hover:bg-[#B45309]'
+                      : 'bg-[#0D8A5F] hover:bg-[#0B7450]'
+                  }`}
+                >
+                  <span>{continueLabel}</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right-side overlapping speaker portrait */}
+          <div
+            className={`absolute right-0 sm:-right-1.5 top-0 z-10 w-[86px] h-[94px] sm:w-[116px] sm:h-[124px] rounded-2xl border-2 shadow-[0_8px_24px_rgba(0,0,0,0.7)] overflow-hidden flex items-end justify-center p-1 pointer-events-none ${
+              isPlayerTurn
+                ? 'bg-[#0B120F]/95 border-amber-400/65'
+                : 'bg-[#191113]/95 border-rose-400/65'
+            }`}
+          >
+            {isPlayerTurn ? (
+              <CharacterArt
+                characterId={charId}
+                stage={state.growthStage}
+                equippedWeaponId={state.equippedWeaponId}
+                pose="idle"
+                facing="left"
+                disablePoseCss
+                className="w-full h-full"
+              />
+            ) : (
+              <EnemyArt
+                visualType={enemy.visualType}
+                pose="idle"
+                facing="left"
+                disableCssAnim
+                className="w-full h-full"
+              />
+            )}
           </div>
         </div>
       </div>

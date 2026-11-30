@@ -906,7 +906,7 @@ export function computeVariedLocationTrailCoordinates(
     });
     const weightSum = rawWeights.reduce((acc, w) => acc + w, 0) || 1;
 
-    let cursorStart = secStart;
+    let cursorStart: number = secStart;
     for (let i = 0; i < count; i++) {
       const nodeIdx = globalNodeIdx;
       const isVeryLast = nodeIdx === sequence.length - 1;

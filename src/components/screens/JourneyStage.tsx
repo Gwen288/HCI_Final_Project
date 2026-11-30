@@ -183,6 +183,7 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
   const [rainOverride, setRainOverride] = useState<boolean | null>(null);
   const [snowEnabled, setSnowEnabled] = useState<boolean>(false);
   const [showTrackingGuide, setShowTrackingGuide] = useState<boolean>(false);
+  const [dialogueOverlayEl, setDialogueOverlayEl] = useState<HTMLDivElement | null>(null);
 
   const heroPathTRef = useRef<number>(persistentPathT);
   const prevLocationIndexRef = useRef<number>(state.currentLocationIndex);
@@ -1257,6 +1258,12 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
             </div>
           </div>
         </div>
+
+        {/* In-Game RPG Dialogue Overlay Slot (portaled from EncounterFlowPanel during dialogue) */}
+        <div
+          ref={setDialogueOverlayEl}
+          className="absolute inset-x-0 bottom-0 z-30 pointer-events-none"
+        />
       </TrailStageViewport>
 
       {/* LAYER 3: Contextual Adventure Interface Dock */}
@@ -1531,6 +1538,7 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
             onActivateAbility={onActivateAbility}
             onBypassWithShadowVeil={onBypassWithShadowVeil}
             onDecisionPhaseChange={onEncounterDecisionPhaseChange}
+            dialogueOverlayTarget={dialogueOverlayEl}
           />
         )}
 

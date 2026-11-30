@@ -47,7 +47,7 @@ export function createRng(seed: number): () => number {
 export function buildLocationNodes(
   runSeed: number,
   locationIndex: 0 | 1 | 2 | 3,
-  alreadyPlacedIds: Set<string>
+  alreadyPlacedIds: Set<string> = new Set()
 ): TrailNode[] {
   assertWeaponHierarchy();
   const rng = createRng(runSeed ^ ((locationIndex + 1) * 2654435761));

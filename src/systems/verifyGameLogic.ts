@@ -383,7 +383,9 @@ test('22.7 Chests & Weapons', 'Hierarchy strictly enforced; chest collectible wi
   let s = selectCharacter(createInitialState(109), 'kaelen');
   // Put player at Enemy 2 with exact 4 cells -> after victory has 0 cells -> chest drops!
   s = { ...s, energyCells: 4 };
-  for (let i = 0; i < 6; i++) {
+  let chestSafety = 0;
+  while (s.scene !== 'CHEST_DISCOVERY' && chestSafety < 10) {
+    chestSafety += 1;
     if (s.currentStamina < 20) {
       s = { ...s, currentStamina: 100 };
     }
@@ -1004,13 +1006,15 @@ test('25.1 Owl & Enemy Randomization', 'Owl asset & Energy/XP icons registered; 
   // Verify encounter resolution preserves exact requiredCells, xpReward, and slot 2 chest drop
   let s = selectCharacter(createInitialState(777), 'lyra');
   s = recordSteps(s, 1000, 'simulation'); // 10 cells
-  const node2 = s.locationProgress[0].nodes[2];
-  const mappedEnemy1 = getEnemyForNode(0, node2, 1)!;
+  const firstEnemyNode = s.locationProgress[0].nodes.find((n) => n.type === 'enemy' && n.enemySlot === 1)!;
+  const mappedEnemy1 = getEnemyForNode(0, firstEnemyNode, 1)!;
   assert.equal(mappedEnemy1.requiredCells, 2);
   assert.equal(mappedEnemy1.xpReward, 5);
-  assert.equal(mappedEnemy1.visualType, node2.enemyVisualType);
+  assert.equal(mappedEnemy1.visualType, firstEnemyNode.enemyVisualType);
 
-  for (let i = 0; i < 6; i++) {
+  let chestLoopSafety = 0;
+  while (s.scene !== 'CHEST_DISCOVERY' && chestLoopSafety < 10) {
+    chestLoopSafety += 1;
     s = advanceTrail(s);
     if (s.scene === 'RESTING') {
       s = restWithEnergyCells(s, 2);
@@ -2343,7 +2347,7 @@ test('33.1 Varied Encounters & Trail Coordinates', 'Eliminates repetitive OOEOOE
 
   for (const seed of [101, 777, 2026]) {
     const regionPatterns: string[] = [];
-    for (let locIdx = 0; locIdx < 4; locIdx++) {
+    for (let locIdx = 0 as 0 | 1 | 2 | 3; locIdx < 4; locIdx = (locIdx + 1) as 0 | 1 | 2 | 3) {
       const nodes = buildLocationNodes(seed, locIdx);
       assert.equal(nodes.length, 8);
 
@@ -2379,7 +2383,7 @@ test('33.1 Varied Encounters & Trail Coordinates', 'Eliminates repetitive OOEOOE
         assert.equal(stopSample.sectionIndex, targetSample.sectionIndex, 'Stop and target stay in same section');
         assert.equal(targetSample.sectionIndex, landingSample.sectionIndex, 'Target and landing stay in same section');
         assert.ok(
-          isPointInsideWalkableCorridor(locIdx, targetSample.sectionIndex, targetSample.xPct, targetSample.bottomPct, 0.25),
+          isPointInsideWalkableCorridor(targetSample, targetSample.xPct, 0.25),
           `Node ${i} target sits strictly inside walkable corridor`
         );
       }
