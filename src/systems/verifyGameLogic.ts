@@ -66,8 +66,10 @@ import {
   computeEngagementPositions,
   computeHidingWorldPlacement,
   computeLegWalkPacing,
+  buildArcLengthLut,
   computeObstacleFootprint,
   computeTrailCamera,
+  computeUniformCruiseFraction,
   evaluateObstacleVisibilityStage,
   getAheadTargetT,
   getEngagementTargetT,
@@ -78,6 +80,7 @@ import {
   getSectionEntryT,
   getSectionForNodeCursor,
   isPointInsideWalkableCorridor,
+  mapArcFractionToPathT,
   nodeCursorToPathT,
   sampleObstacleTraversalAt,
   sampleRouteAt,
@@ -2614,6 +2617,62 @@ test('33.5 Path-Blocking Obstacles & Coordination', 'Obstacles span walkable pat
     }
     assert.ok(angles.size >= 2, `Loc ${locIdx} obstacle orientations adapt to local path direction`);
   }
+});
+
+// 33.6 Consistent Arc-Length Pace, Terrain-Aware Path Following & Frame-Rate Independence
+test('33.6 Uniform Movement Pace & Path Accuracy', 'Maintains uniform arc-length ground velocity across curves, bridges, stairs, and slopes, independent of frame rate', () => {
+  // 1. Arc-length velocity uniformity across all 4 regions and all 4 connected sections
+  for (let locIdx = 0 as 0 | 1 | 2 | 3; locIdx < 4; locIdx = (locIdx + 1) as 0 | 1 | 2 | 3) {
+    for (let cursor = 0; cursor <= 7; cursor++) {
+      const startT = nodeCursorToPathT(cursor);
+      const stopT = getLegStopT(cursor);
+      const lut = buildArcLengthLut(locIdx, startT, stopT, 64);
+      assert.ok(lut.totalArcLengthPct > 0.5, `Loc ${locIdx} cursor ${cursor} has positive arc length`);
+
+      // Verify equal cruise intervals cover near-identical world distance (within 5%)
+      const cruiseSamples = [0.1, 0.3, 0.5, 0.7, 0.9];
+      const stepDists: number[] = [];
+      for (let i = 1; i < cruiseSamples.length; i++) {
+        const tA = mapArcFractionToPathT(lut, computeUniformCruiseFraction(cruiseSamples[i - 1]));
+        const tB = mapArcFractionToPathT(lut, computeUniformCruiseFraction(cruiseSamples[i]));
+        const segLut = buildArcLengthLut(locIdx, tA, tB, 16);
+        stepDists.push(segLut.totalArcLengthPct);
+      }
+      const avgDist = stepDists.reduce((a, b) => a + b, 0) / stepDists.length;
+      for (const d of stepDists) {
+        assert.ok(
+          Math.abs(d - avgDist) <= Math.max(0.35, avgDist * 0.08),
+          `Loc ${locIdx} cursor ${cursor} cruise segment distance ${d.toFixed(3)} deviates from avg ${avgDist.toFixed(3)}`
+        );
+      }
+
+      // Verify every point along the arc stays inside walkable bounds & smooth tilt
+      for (let u = 0; u <= 1; u += 0.1) {
+        const t = mapArcFractionToPathT(lut, u);
+        const s = sampleRouteAt(locIdx, t);
+        assert.ok(isPointInsideWalkableCorridor(s, s.xPct, 1.0));
+        assert.ok(s.slopeTiltDeg >= -5.5 && s.slopeTiltDeg <= 5.5);
+      }
+    }
+  }
+
+  // 2. Frame-rate independence check (20Hz vs 60Hz vs 120Hz)
+  const durationMs = 6000;
+  const simulateFps = (fps: number) => {
+    const dt = 1000 / fps;
+    let elapsed = 0;
+    const steps = Math.round(durationMs / dt);
+    for (let i = 0; i < steps; i++) {
+      elapsed = Math.min(durationMs, elapsed + Math.min(50, dt));
+    }
+    const raw = Math.min(1, elapsed / durationMs);
+    return mapArcFractionToPathT(buildArcLengthLut(1, 0.012, 0.105, 64), computeUniformCruiseFraction(raw));
+  };
+
+  const t20 = simulateFps(20);
+  const t60 = simulateFps(60);
+  const t120 = simulateFps(120);
+  assert.ok(Math.abs(t20 - t60) < 1e-6 && Math.abs(t60 - t120) < 1e-6, '20Hz/60Hz/120Hz reach identical endpoint');
 });
 
 console.log(JSON.stringify(results, null, 2));

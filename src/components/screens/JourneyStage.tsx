@@ -64,10 +64,13 @@ import {
 } from '../../systems/obstacleChoreography';
 import {
   TrailMovementState,
+  buildArcLengthLut,
   computeLegWalkPacing,
+  computeUniformCruiseFraction,
   getLegStopT,
   getSectionAtGlobalT,
   getVisualGaitForSpeed,
+  mapArcFractionToPathT,
   nodeCursorToPathT,
   sampleObstacleTraversalAt,
   sampleRouteAt,
@@ -696,18 +699,24 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
       260,
       Math.round(effectiveDurationMs / Math.max(4, effectiveStrideCycles * 1.35))
     );
+    const lut = buildArcLengthLut(state.currentLocationIndex, startT, endT, 64);
     const startSample = sampleRouteAt(state.currentLocationIndex, startT);
     const initialDir = Math.sign(startSample.tangentDx);
-    const startedAt = performance.now();
+    let lastFrameAt = performance.now();
+    let elapsedMs = 0;
     let lastPuffAt = 0;
 
     setMovementState('walking');
 
     const stepCurve = (frameNow: number) => {
-      const elapsedMs = frameNow - startedAt;
+      // Frame-rate-independent delta time (clamped to 50ms to prevent tab-switch teleports)
+      const dt = Math.min(50, Math.max(0, frameNow - lastFrameAt));
+      lastFrameAt = frameNow;
+      elapsedMs = Math.min(effectiveDurationMs, elapsedMs + dt);
+
       const raw = Math.min(1, elapsedMs / effectiveDurationMs);
-      const eased = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
-      const currentT = startT + (endT - startT) * eased;
+      const u = computeUniformCruiseFraction(raw);
+      const currentT = mapArcFractionToPathT(lut, u);
       const pt = sampleRouteAt(state.currentLocationIndex, currentT);
       const dirSign = Math.sign(pt.tangentDx);
 
@@ -717,11 +726,11 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
         setMovementState('walking');
       }
 
-      // Couple step cadence directly to eased travel progress so feet match ground velocity
-      const startDamp = raw < 0.08 ? raw / 0.08 : 1;
-      const decelDamp = raw > 0.88 ? Math.max(0, (1 - raw) / 0.12) : 1;
+      // Couple step cadence directly to arc-length distance traveled so feet match ground velocity
+      const startDamp = raw < 0.04 ? raw / 0.04 : 1;
+      const decelDamp = raw > 0.94 ? Math.max(0, (1 - raw) / 0.06) : 1;
       const amp = startDamp * decelDamp;
-      const theta = eased * effectiveStrideCycles * Math.PI * 2;
+      const theta = u * effectiveStrideCycles * Math.PI * 2;
       const phase = Math.sin(theta) * amp;
       heroPathTRef.current = currentT;
       setHeroPathT(currentT);
@@ -729,7 +738,7 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
       setWalkAmplitude(amp);
       setStridePhase(phase);
 
-      if (elapsedMs - lastPuffAt >= puffIntervalMs && raw < 0.9) {
+      if (elapsedMs - lastPuffAt >= puffIntervalMs && raw < 0.92) {
         lastPuffAt = elapsedMs;
         spawnDustPuff(pt.xPct, pt.bottomPct, pt.scale);
       }

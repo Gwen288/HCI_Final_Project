@@ -621,14 +621,26 @@ function sampleRawPoint(
 
   const hw1 = p1.halfWidthPct ?? 5.5;
   const hw2 = p2.halfWidthPct ?? 5.5;
+  const halfWidthPct = Math.max(2.6, hw1 + (hw2 - hw1) * localT);
   const terrain =
     localT < 0.5 ? p1.terrain ?? 'trail' : p2.terrain ?? p1.terrain ?? 'trail';
 
+  // Clamp Catmull-Rom against overshoot on tight curves and narrow bridges so the hero stays on the walkable path
+  const rawX = catmullRom(p0.xPct, p1.xPct, p2.xPct, p3.xPct, localT);
+  const minX = Math.min(p1.xPct, p2.xPct) - halfWidthPct * 0.35;
+  const maxX = Math.max(p1.xPct, p2.xPct) + halfWidthPct * 0.35;
+  const xPct = Math.max(minX, Math.min(maxX, rawX));
+
+  const rawBottom = catmullRom(p0.bottomPct, p1.bottomPct, p2.bottomPct, p3.bottomPct, localT);
+  const minBottom = Math.min(p1.bottomPct, p2.bottomPct) - 1.0;
+  const maxBottom = Math.max(p1.bottomPct, p2.bottomPct) + 1.0;
+  const bottomPct = Math.max(minBottom, Math.min(maxBottom, rawBottom));
+
   return {
-    xPct: catmullRom(p0.xPct, p1.xPct, p2.xPct, p3.xPct, localT),
-    bottomPct: catmullRom(p0.bottomPct, p1.bottomPct, p2.bottomPct, p3.bottomPct, localT),
+    xPct,
+    bottomPct,
     scale: Math.max(0.54, catmullRom(p0.scale, p1.scale, p2.scale, p3.scale, localT)),
-    halfWidthPct: Math.max(2.6, hw1 + (hw2 - hw1) * localT),
+    halfWidthPct,
     terrain,
   };
 }
@@ -657,12 +669,13 @@ export function sampleRouteAt(
   const tangentDx = next.xPct - prev.xPct;
   const tangentDy = next.bottomPct - prev.bottomPct;
 
-  const facing: 'right' | 'left' = tangentDx < -0.22 ? 'left' : 'right';
+  const facing: 'right' | 'left' = tangentDx < -0.18 ? 'left' : 'right';
   const len = Math.hypot(tangentDx, tangentDy) || 1;
-  const climbBias = current.terrain === 'stairs' ? 1.5 : 0;
+  // Derive lean smoothly from actual route tangent & incline without sudden terrain-boundary jumps
+  const inclineRatio = tangentDy / len;
   const slopeTiltDeg = Math.max(
     -5.5,
-    Math.min(5.5, (tangentDx / len) * 3.4 + climbBias)
+    Math.min(5.5, (tangentDx / len) * 3.2 + inclineRatio * 1.4)
   );
 
   return {
@@ -1403,72 +1416,131 @@ export function computeCampfireWorldPlacement(
  * Computes the real geographical arc-length (% of 16:9 canvas weighted for perspective depth)
  * and terrain-aware exploration pacing for a leg `[startT -> endT]`.
  */
+export interface ArcLengthLut {
+  locationIndex: 0 | 1 | 2 | 3;
+  startT: number;
+  endT: number;
+  tValues: number[];
+  cumDist: number[];
+  totalArcLengthPct: number;
+}
+
+/**
+ * Builds an arc-length lookup table between `startT` and `endT` so walking
+ * at constant normalized fraction `u` produces constant world ground velocity
+ * across straight paths, tight curves, bridges, stairs, and slopes.
+ */
+export function buildArcLengthLut(
+  locationIndex: 0 | 1 | 2 | 3,
+  startT: number,
+  endT: number,
+  segments = 64
+): ArcLengthLut {
+  const safeStart = Math.max(0, Math.min(1, startT));
+  const safeEnd = Math.max(safeStart, Math.min(1, endT));
+  const count = Math.max(8, segments);
+  const tValues: number[] = new Array(count + 1);
+  const cumDist: number[] = new Array(count + 1);
+
+  tValues[0] = safeStart;
+  cumDist[0] = 0;
+  let prev = sampleRouteAt(locationIndex, safeStart);
+  let total = 0;
+
+  for (let i = 1; i <= count; i++) {
+    const t = safeStart + ((safeEnd - safeStart) * i) / count;
+    const cur = sampleRouteAt(locationIndex, t);
+    const dx = cur.xPct - prev.xPct;
+    const dy = (cur.bottomPct - prev.bottomPct) * (1.25 / Math.max(0.55, cur.scale));
+    total += Math.hypot(dx, dy);
+    tValues[i] = t;
+    cumDist[i] = total;
+    prev = cur;
+  }
+
+  return {
+    locationIndex,
+    startT: safeStart,
+    endT: safeEnd,
+    tValues,
+    cumDist,
+    totalArcLengthPct: total,
+  };
+}
+
+/**
+ * Maps a normalized arc-length fraction `u` (0..1) to the exact spline parameter `t`
+ * so ground speed remains uniform regardless of waypoint spacing or curvature.
+ */
+export function mapArcFractionToPathT(lut: ArcLengthLut, arcFraction: number): number {
+  const u = Math.max(0, Math.min(1, arcFraction));
+  if (u <= 0) return lut.startT;
+  if (u >= 1) return lut.endT;
+  if (lut.totalArcLengthPct <= 0.0001) {
+    return lut.startT + (lut.endT - lut.startT) * u;
+  }
+
+  const targetDist = u * lut.totalArcLengthPct;
+  let lo = 0;
+  let hi = lut.cumDist.length - 1;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (lut.cumDist[mid] <= targetDist) lo = mid;
+    else hi = mid;
+  }
+
+  const d0 = lut.cumDist[lo];
+  const d1 = lut.cumDist[hi];
+  const segSpan = Math.max(1e-6, d1 - d0);
+  const alpha = (targetDist - d0) / segSpan;
+  return lut.tValues[lo] + (lut.tValues[hi] - lut.tValues[lo]) * alpha;
+}
+
+/**
+ * Smooth trapezoidal cruise curve: gentle 4% start/stop ramp with strictly
+ * constant velocity across the middle 92% of the walk.
+ */
+export function computeUniformCruiseFraction(rawProgress: number): number {
+  const r = Math.max(0, Math.min(1, rawProgress));
+  const ramp = 0.04;
+  const cruiseSpan = 1 - ramp; // total normalized area = 1 - ramp
+  if (r < ramp) {
+    return (0.5 * (r * r) / ramp) / cruiseSpan;
+  }
+  if (r <= 1 - ramp) {
+    return (r - 0.5 * ramp) / cruiseSpan;
+  }
+  const rem = 1 - r;
+  return 1 - (0.5 * (rem * rem) / ramp) / cruiseSpan;
+}
+
 export function computeLegWalkPacing(
   locationIndex: 0 | 1 | 2 | 3,
   startT: number,
   endT: number,
   speed: number,
-  nodeCursor: number
+  _nodeCursor: number
 ): {
   arcLengthPct: number;
   walkDurationMs: number;
   strideCycles: number;
   strideFrequencyHz: number;
 } {
-  const safeStart = Math.max(0, Math.min(1, startT));
-  const safeEnd = Math.max(safeStart, Math.min(1, endT));
-  const steps = 12;
-  let arcLengthPct = 0;
-  let terrainWeightSum = 0;
+  const lut = buildArcLengthLut(locationIndex, startT, endT, 48);
+  const arcLengthPct = lut.totalArcLengthPct;
 
-  let prev = sampleRouteAt(locationIndex, safeStart);
-  for (let i = 1; i <= steps; i++) {
-    const t = safeStart + ((safeEnd - safeStart) * i) / steps;
-    const cur = sampleRouteAt(locationIndex, t);
-    const dx = cur.xPct - prev.xPct;
-    // Perspective-weighted vertical climb (vertical % near horizon spans more world distance)
-    const dy = (cur.bottomPct - prev.bottomPct) * (1.25 / Math.max(0.55, cur.scale));
-    arcLengthPct += Math.hypot(dx, dy);
-    terrainWeightSum +=
-      cur.terrain === 'stairs'
-        ? 1.18
-        : cur.terrain === 'bridge'
-        ? 1.12
-        : cur.terrain === 'ledge'
-        ? 1.05
-        : 1.0;
-    prev = cur;
-  }
-
-  const avgTerrainWeight = terrainWeightSum / steps;
   const clampedSpeed = Math.max(3, Math.min(20, speed));
   const speedNorm = (clampedSpeed - 3) / 17;
-  // ~1.0 at Speed 3 -> ~1.58 at Speed 15+ (never rushes encounters)
-  const speedFactor = 1.0 + speedNorm * 0.58;
+  // Consistent world velocity (world-% per second) independent of terrain type
+  const worldSpeedPctPerSec = 2.9 + speedNorm * 1.65;
 
-  // Rhythm variation across exploration legs (opening & full bridge/section crossings linger naturally)
-  const isSectionCrossing = nodeCursor === 1 || nodeCursor === 3 || nodeCursor === 5;
-  const rhythmFactor =
-    nodeCursor === 4
-      ? 1.18
-      : nodeCursor === 0
-      ? 1.15
-      : isSectionCrossing
-      ? 1.12
-      : nodeCursor === 7
-      ? 1.08
-      : 0.98;
+  const rawDurationMs = (arcLengthPct / worldSpeedPctPerSec) * 1000;
+  const walkDurationMs = Math.round(Math.max(5000, Math.min(10800, rawDurationMs)));
 
-  // Map real arc-length (~12..34% units) to 5.4s..9.8s of calm, observable exploration
-  const rawDurationMs =
-    ((5200 + arcLengthPct * 145) * avgTerrainWeight * rhythmFactor) / speedFactor;
-  const walkDurationMs = Math.round(Math.max(5200, Math.min(10800, rawDurationMs)));
-
-  const strideFrequencyHz = 1.75 + speedNorm * 0.85;
-  const strideCycles = Math.max(
-    6,
-    Math.round((walkDurationMs / 1000) * strideFrequencyHz)
-  );
+  // Lock stride cycles directly to arc-length distance so feet never slide
+  const strideWorldPct = 2.35;
+  const strideCycles = Math.max(6, Number((arcLengthPct / strideWorldPct).toFixed(2)));
+  const strideFrequencyHz = strideCycles / (walkDurationMs / 1000);
 
   return {
     arcLengthPct,
