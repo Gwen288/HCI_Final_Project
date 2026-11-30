@@ -12,6 +12,7 @@ import {
   computeCampfireWorldPlacement,
   computeEngagementPositions,
   computeHidingWorldPlacement,
+  computeObstacleFootprint,
   computeTrailCamera,
   evaluateObstacleVisibilityStage,
   getEngagementTargetT,
@@ -310,12 +311,12 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
   const isAheadInSameSection =
     aheadSample.sectionIndex === heroSample.sectionIndex;
 
-  // Keep distant/approaching obstacles strictly centered on their true geographical point while walking;
-  // engage inner-curb side clearance only upon actual encounter/obstacle interaction.
+  // Keep distant/approaching and blocking obstacles centered squarely on the walkable path;
+  // engage inner-curb side clearance only for enemy/camp/hiding engagements.
   const layout = computeEngagementPositions(
     heroSample,
     aheadSample,
-    hasActiveEngagement ? 1 : 0
+    hasActiveEngagement && scene !== 'OBSTACLE' ? 1 : 0
   );
 
   const isCinematicHiding = scene === 'HIDING' && hidingChoreo !== null;
@@ -589,12 +590,18 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
         weatherTilt);
 
   const heroBoxPx = Math.round(cam.worldHeightPx * 0.3);
-  const pathFitScale = Math.max(
-    0.76,
-    Math.min(1, (aheadSample.halfWidthPct * 2) / 10.5)
+  const currentObstacleVisual =
+    scene === 'OBSTACLE' && activeObstacleVisual
+      ? activeObstacleVisual
+      : upcomingNode?.type === 'obstacle'
+      ? upcomingNode.visualType
+      : 'tree';
+  const obstacleFootprint = computeObstacleFootprint(
+    aheadSample,
+    currentObstacleVisual,
+    cam.worldWidthPx,
+    cam.worldHeightPx
   );
-  const obstacleBoxW = Math.round(cam.worldHeightPx * 0.29 * pathFitScale);
-  const obstacleBoxH = Math.round(cam.worldHeightPx * 0.19 * pathFitScale);
   const coverBoxW = Math.round(cam.worldHeightPx * 0.30);
   const coverBoxH = Math.round(cam.worldHeightPx * 0.22);
 
@@ -816,13 +823,20 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
         ))}
 
         {/* Previously crossed obstacle left intact behind hero upon resuming JOURNEY */}
-        {scene === 'JOURNEY' && clearedObstacleBehind && behindRaw.sectionIndex === activeSection.sectionIndex && (
+        {scene === 'JOURNEY' && clearedObstacleBehind && behindRaw.sectionIndex === activeSection.sectionIndex && (() => {
+          const behindFootprint = computeObstacleFootprint(
+            behindRaw,
+            clearedObstacleBehind.visualType,
+            cam.worldWidthPx,
+            cam.worldHeightPx
+          );
+          return (
           <div
             className="absolute pointer-events-none"
             style={{
               left: `${behindX}%`,
               bottom: `${behindRaw.bottomPct}%`,
-              transform: `translateX(-50%) scale(${behindRaw.scale})`,
+              transform: `translateX(-50%) scale(${behindRaw.scale}) rotate(${behindFootprint.angleDeg}deg)`,
               transformOrigin: 'bottom center',
               zIndex: behindRaw.bottomPct <= heroCurBottom ? 23 : 14,
             }}
@@ -830,11 +844,12 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
             <InteractiveObstacleActor
               visualType={clearedObstacleBehind.visualType}
               choreo={null}
-              widthPx={obstacleBoxW}
-              heightPx={obstacleBoxH}
+              widthPx={behindFootprint.widthPx}
+              heightPx={behindFootprint.heightPx}
             />
           </div>
-        )}
+          );
+        })()}
 
         {/* Obstacle on path: already seated in its section from distant approach through interaction (no pop-in) */}
         {(scene === 'OBSTACLE' && activeObstacleVisual) ||
@@ -845,7 +860,7 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
             style={{
               left: `${layout.targetX}%`,
               bottom: `${layout.targetBottom}%`,
-              transform: `translateX(-50%) scale(${layout.targetScale})`,
+              transform: `translateX(-50%) scale(${layout.targetScale}) rotate(${obstacleFootprint.angleDeg}deg)`,
               transformOrigin: 'bottom center',
               filter:
                 obstacleVis.atmosphericMistRatio > 0.02
@@ -858,16 +873,10 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
             }}
           >
             <InteractiveObstacleActor
-              visualType={
-                scene === 'OBSTACLE' && activeObstacleVisual
-                  ? activeObstacleVisual
-                  : upcomingNode!.type === 'obstacle'
-                  ? upcomingNode!.visualType
-                  : 'tree'
-              }
+              visualType={currentObstacleVisual}
               choreo={scene === 'OBSTACLE' ? obstacleChoreo : null}
-              widthPx={obstacleBoxW}
-              heightPx={obstacleBoxH}
+              widthPx={obstacleFootprint.widthPx}
+              heightPx={obstacleFootprint.heightPx}
             />
           </div>
         ) : null}

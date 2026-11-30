@@ -137,26 +137,16 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
     return () => window.clearTimeout(timer);
   }, [phase, entranceSettled]);
 
-  // Stage 2 & Stage 3 voice cue playback + auto-advance timers, and clean audio stop on Decision
+  // Stage 2 & Stage 3 voice cue playback (manual player-controlled pacing; never auto-advances)
   useEffect(() => {
     if (phase === 'player_speaks') {
       audioFx.playSpeechCue(charId, state.soundEnabled);
-      const timer = window.setTimeout(() => {
-        setPhase((curr) => (curr === 'player_speaks' ? advanceEncounterPhase(curr) : curr));
-      }, conversation.playerReadMs);
-      return () => {
-        window.clearTimeout(timer);
-      };
+      return undefined;
     }
 
     if (phase === 'enemy_speaks') {
       audioFx.playSpeechCue(conversation.enemyVoiceKey, state.soundEnabled);
-      const timer = window.setTimeout(() => {
-        setPhase((curr) => (curr === 'enemy_speaks' ? advanceEncounterPhase(curr) : curr));
-      }, conversation.enemyReadMs);
-      return () => {
-        window.clearTimeout(timer);
-      };
+      return undefined;
     }
 
     if (phase === 'decision' || phase === 'inspect') {
@@ -173,8 +163,6 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
     charId,
     state.soundEnabled,
     conversation.enemyVoiceKey,
-    conversation.playerReadMs,
-    conversation.enemyReadMs,
     encounterKey,
   ]);
 
@@ -246,21 +234,28 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
       <div className="px-2.5 sm:px-5 pb-2.5 sm:pb-4 pointer-events-none flex justify-center">
         <div
           data-encounter-phase={phase}
+          data-speaker-side={isPlayerTurn ? 'left' : 'right'}
           className="pointer-events-auto relative w-full max-w-2xl pt-4 sm:pt-5"
         >
-          {/* Main horizontal RPG dialogue panel */}
+          {/* Main horizontal RPG dialogue panel (adapts padding to alternate left/right speaker portrait) */}
           <div
-            className={`relative rounded-2xl bg-[#0E1613]/90 backdrop-blur-md border shadow-[0_12px_32px_rgba(0,0,0,0.65)] pl-3.5 sm:pl-5 pr-[96px] sm:pr-[132px] pt-3 pb-2.5 sm:pt-3.5 sm:pb-3 space-y-2 ${
-              isPlayerTurn ? 'border-amber-400/50' : 'border-rose-400/50'
+            className={`relative rounded-2xl bg-[#0E1613]/92 backdrop-blur-md border shadow-[0_12px_32px_rgba(0,0,0,0.65)] pt-3 pb-2.5 sm:pt-3.5 sm:pb-3 space-y-2 ${
+              isPlayerTurn
+                ? 'border-amber-400/50 pl-[96px] sm:pl-[132px] pr-3.5 sm:pr-5'
+                : 'border-rose-400/50 pl-3.5 sm:pl-5 pr-[96px] sm:pr-[132px]'
             }`}
           >
             <div
               role="button"
               tabIndex={0}
-              onClick={handleContinueDialogue}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleContinueDialogue();
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
+                  e.stopPropagation();
                   handleContinueDialogue();
                 }
               }}
@@ -275,7 +270,7 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
                   : 'focus-visible:ring-rose-400/70'
               }`}
             >
-              {/* Upper-left speaker nameplate */}
+              {/* Speaker nameplate toward upper-left of the dialogue content */}
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <span
                   className={`font-display text-sm sm:text-base font-bold tracking-wide ${
@@ -289,7 +284,7 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
                 </span>
               </div>
 
-              {/* Dialogue text to the left of the portrait */}
+              {/* Dialogue text positioned opposite the speaker portrait */}
               <p className="text-[13px] sm:text-[15px] text-[#F4EFE4] leading-snug sm:leading-relaxed font-medium">
                 “{lineText}”
               </p>
@@ -301,12 +296,15 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
                 {stepHint}
               </span>
               <span className="sm:hidden text-[10px] text-[#B8B2A4]">
-                {isPlayerTurn ? '1 of 2' : '2 of 2'}
+                {isPlayerTurn ? '1 of 2 · Tap' : '2 of 2 · Tap'}
               </span>
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={handleSkipDialogue}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSkipDialogue();
+                  }}
                   className="min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-[#E7DEC8]/15 text-xs font-medium text-[#C7C0B0] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <FastForward className="w-3.5 h-3.5" />
@@ -314,7 +312,10 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={handleContinueDialogue}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleContinueDialogue();
+                  }}
                   className={`min-h-[34px] sm:min-h-[36px] px-3 sm:px-3.5 py-1 rounded-lg text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                     isPlayerTurn
                       ? 'bg-[#D97706] hover:bg-[#B45309]'
@@ -328,12 +329,12 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
             </div>
           </div>
 
-          {/* Right-side overlapping speaker portrait */}
+          {/* Alternating overlapping speaker portrait: LEFT for player, RIGHT for enemy */}
           <div
-            className={`absolute right-0 sm:-right-1.5 top-0 z-10 w-[86px] h-[94px] sm:w-[116px] sm:h-[124px] rounded-2xl border-2 shadow-[0_8px_24px_rgba(0,0,0,0.7)] overflow-hidden flex items-end justify-center p-1 pointer-events-none ${
+            className={`absolute top-0 z-10 w-[86px] h-[94px] sm:w-[116px] sm:h-[124px] rounded-2xl border-2 shadow-[0_8px_24px_rgba(0,0,0,0.7)] overflow-hidden flex items-end justify-center p-1 pointer-events-none ${
               isPlayerTurn
-                ? 'bg-[#0B120F]/95 border-amber-400/65'
-                : 'bg-[#191113]/95 border-rose-400/65'
+                ? 'left-0 sm:-left-1.5 bg-[#0B120F]/95 border-amber-400/65'
+                : 'right-0 sm:-right-1.5 bg-[#191113]/95 border-rose-400/65'
             }`}
           >
             {isPlayerTurn ? (
@@ -342,7 +343,7 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
                 stage={state.growthStage}
                 equippedWeaponId={state.equippedWeaponId}
                 pose="idle"
-                facing="left"
+                facing="right"
                 disablePoseCss
                 className="w-full h-full"
               />

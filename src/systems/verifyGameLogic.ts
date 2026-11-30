@@ -66,6 +66,7 @@ import {
   computeEngagementPositions,
   computeHidingWorldPlacement,
   computeLegWalkPacing,
+  computeObstacleFootprint,
   computeTrailCamera,
   evaluateObstacleVisibilityStage,
   getAheadTargetT,
@@ -2582,6 +2583,37 @@ test('33.4 Onboarding & Hint Queue', 'Runs 2 intro cards -> done, enforces 1-at-
   const migrated = sanitizeLegacyWeapons(legacyExperienced as GameState);
   assert.equal(migrated.onboarding?.introPhase, 'done');
   assert.deepEqual(createDefaultOnboardingState().seenHints, []);
+});
+
+// 33.5 Path-Blocking Obstacle Footprint & Encounter Coordination
+test('33.5 Path-Blocking Obstacles & Coordination', 'Obstacles span walkable path width with path-aware orientation across regions, bridges, and slopes without overlapping enemies', () => {
+  for (let locIdx = 0 as 0 | 1 | 2 | 3; locIdx < 4; locIdx = (locIdx + 1) as 0 | 1 | 2 | 3) {
+    const nodes = buildLocationNodes(2026, locIdx);
+    const angles = new Set<number>();
+
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (i > 0) {
+        const prev = nodes[i - 1];
+        assert.ok(n.targetT! - prev.targetT! >= 0.055, `Loc ${locIdx} node ${i} separated from prev`);
+      }
+      if (n.type === 'obstacle') {
+        const sample = sampleRouteAt(locIdx, n.targetT!);
+        const treeFp = computeObstacleFootprint(sample, 'tree', 960, 540);
+        const barrierFp = computeObstacleFootprint(sample, 'barrier', 960, 540);
+        const briarFp = computeObstacleFootprint(sample, 'briar', 960, 540);
+
+        const unscaledPathW = ((sample.halfWidthPct * 2) / 100) * 960 / Math.max(0.55, sample.scale);
+        assert.ok(treeFp.widthPx >= unscaledPathW * 0.9, 'Log spans walkable path width');
+        assert.ok(barrierFp.widthPx >= unscaledPathW * 0.85, 'Boulder blocks meaningful path width');
+        assert.ok(briarFp.widthPx >= unscaledPathW * 0.9, 'Briar spans walkable path width');
+        assert.ok(treeFp.angleDeg >= -14 && treeFp.angleDeg <= 14);
+        assert.ok(barrierFp.angleDeg >= -8 && barrierFp.angleDeg <= 8);
+        angles.add(treeFp.angleDeg);
+      }
+    }
+    assert.ok(angles.size >= 2, `Loc ${locIdx} obstacle orientations adapt to local path direction`);
+  }
 });
 
 console.log(JSON.stringify(results, null, 2));

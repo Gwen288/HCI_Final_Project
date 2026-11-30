@@ -898,10 +898,15 @@ export function computeVariedLocationTrailCoordinates(
     // Create varied non-uniform leg weights (creates genuine contrast between scenic stretches & tighter follows)
     const rawWeights = Array.from({ length: count }, (_, idx) => {
       const nodeMeta = sequence[globalNodeIdx + idx];
+      const prevMeta = globalNodeIdx + idx > 0 ? sequence[globalNodeIdx + idx - 1] : null;
       const baseJitter = 0.35 + rng() * 1.45;
       // Give final Shrine Guardian / solo scenic legs a touch more dramatic approach
       if (count === 1) return 1.0;
       if (nodeMeta?.enemySlot === 3) return baseJitter * 1.15;
+      // Ensure extra breathing room when transitioning between an obstacle and an enemy
+      if (prevMeta && nodeMeta && prevMeta.type !== nodeMeta.type) {
+        return Math.max(0.65, baseJitter) * 1.12;
+      }
       return baseJitter;
     });
     const weightSum = rawWeights.reduce((acc, w) => acc + w, 0) || 1;
@@ -960,6 +965,71 @@ export function computeVariedLocationTrailCoordinates(
   }
 
   return placements;
+}
+
+export interface ObstacleFootprint {
+  widthPx: number;
+  heightPx: number;
+  angleDeg: number;
+  spansPathRatio: number;
+}
+
+/**
+ * Computes path-blocking obstacle dimensions and local spline orientation so logs,
+ * briars, and boulders span and block the actual walkable path width and align
+ * naturally with slopes, curves, ramps, and bridge decks.
+ */
+export function computeObstacleFootprint(
+  sample: Pick<TrailSample, 'halfWidthPct' | 'scale' | 'terrain' | 'tangentDx' | 'tangentDy' | 'slopeTiltDeg'>,
+  visualType: 'tree' | 'briar' | 'barrier' | 'hole' | 'gap',
+  worldWidthPx: number,
+  worldHeightPx: number
+): ObstacleFootprint {
+  const pathWidthPx = ((sample.halfWidthPct * 2) / 100) * worldWidthPx;
+  const unscaledPathW = pathWidthPx / Math.max(0.55, sample.scale);
+  const isBridge = sample.terrain === 'bridge';
+
+  const spanRatio =
+    visualType === 'tree'
+      ? isBridge
+        ? 0.96
+        : 1.14
+      : visualType === 'briar'
+      ? isBridge
+        ? 0.94
+        : 1.06
+      : isBridge
+      ? 0.88
+      : 0.92;
+
+  const minWidthPx =
+    visualType === 'tree'
+      ? worldHeightPx * 0.36
+      : visualType === 'briar'
+      ? worldHeightPx * 0.34
+      : worldHeightPx * 0.33;
+
+  const widthPx = Math.round(Math.max(minWidthPx, unscaledPathW * spanRatio));
+  const heightPx = Math.round(
+    worldHeightPx * (visualType === 'tree' ? 0.23 : visualType === 'briar' ? 0.24 : 0.26)
+  );
+
+  const safeDx = Math.abs(sample.tangentDx) < 0.08 ? (sample.tangentDx < 0 ? -0.08 : 0.08) : sample.tangentDx;
+  const pathAngleDeg = Math.atan2(-sample.tangentDy, safeDx) * (180 / Math.PI);
+
+  const rawAngle =
+    visualType === 'barrier' || visualType === 'hole'
+      ? sample.slopeTiltDeg * 0.75
+      : sample.slopeTiltDeg * 1.15 + pathAngleDeg * 0.14;
+  const maxTilt = visualType === 'barrier' || visualType === 'hole' ? 8 : 14;
+  const angleDeg = Number(Math.max(-maxTilt, Math.min(maxTilt, rawAngle)).toFixed(2));
+
+  return {
+    widthPx,
+    heightPx,
+    angleDeg,
+    spansPathRatio: spanRatio,
+  };
 }
 
 export type ObstacleVisibilityStage =
