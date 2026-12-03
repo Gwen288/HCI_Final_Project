@@ -110,6 +110,28 @@ export const KAELEN_STAGE_IMAGES: Record<1 | 2 | 3 | 4 | 5, string> = {
   5: '/assets/aistudio/level_5_f9d643fe.png',
 };
 
+export const LYRA_STAGE_IMAGES: Record<1 | 2 | 3 | 4 | 5, string> = {
+  1: '/assets/characters/flame/level_1.png',
+  2: '/assets/characters/flame/level_2.png',
+  3: '/assets/characters/flame/level_3.png',
+  4: '/assets/characters/flame/level_4.png',
+  5: '/assets/characters/flame/level_5.png',
+};
+
+export const ORIN_STAGE_IMAGES: Record<1 | 2 | 3 | 4 | 5, string> = {
+  1: '/assets/characters/frost/level_1.png',
+  2: '/assets/characters/frost/level_2.png',
+  3: '/assets/characters/frost/level_3.png',
+  4: '/assets/characters/frost/level_4.png',
+  5: '/assets/characters/frost/level_5.png',
+};
+
+export const CHARACTER_STAGE_IMAGES: Record<CharacterId, Record<1 | 2 | 3 | 4 | 5, string>> = {
+  kaelen: KAELEN_STAGE_IMAGES,
+  lyra: LYRA_STAGE_IMAGES,
+  orin: ORIN_STAGE_IMAGES,
+};
+
 export const ENEMY_SPRITE_IMAGES = {
   mushroom: '/assets/aistudio/Angry_Chibi_Mushroom_Creature_57b41b0e.png',
   wolf: '/assets/aistudio/Magenta_Shadow_Dire_Wolf_cb39920f.png',
@@ -409,33 +431,33 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     growthStages: [
       {
         stage: 1,
-        title: 'Squire of the Trail',
-        description: 'Determined duelist clad in amber-stitched tunic and iron belt clasp.',
-        visualChanges: 'Woven crimson tunic, leather bracers, iron buckle.',
+        title: 'Ember Wanderer',
+        description: 'Nimble flame-bound traveler wearing a weathered tunic, cloth wraps, and leather satchel.',
+        visualChanges: 'Tattered traveler cloak, hand wraps, leather belt pouch.',
       },
       {
         stage: 2,
-        title: 'Sunfire Lancer',
-        description: 'Hardened by marsh skirmishes with a forged bronze breastplate and crimson sash.',
-        visualChanges: 'Bronze chestplate, ember-etched gauntlets, flowing waist sash.',
+        title: 'Crimson Strider',
+        description: 'Hardened by the trail with a crimson-gold shoulder mantle and gilded gauntlets.',
+        visualChanges: 'Crimson-gold mantle, ember-trimmed tunic, armored bracers.',
       },
       {
         stage: 3,
-        title: 'Solaris Knight',
-        description: 'Gleaming sun-gold pauldrons and a radiant core sigil proclaim a seasoned knight.',
-        visualChanges: 'Gilded pauldrons, crested helm-circlet, glowing solar core.',
+        title: 'Flame Vanguard',
+        description: 'Bears the blazing flame crest across crimson armor and amber knee crystals.',
+        visualChanges: 'Flame chest emblem, gilded pauldrons, amber knee gems.',
       },
       {
         stage: 4,
-        title: 'Radiant Duelist',
-        description: 'Solar-forged champion wreathed in ember runes and gleaming gold trim.',
-        visualChanges: 'Solar-gold halo crest, ember-forged greaves, battle sash.',
+        title: 'Pyre Champion',
+        description: 'Tied-back locs and glowing flame markings mark a battle-tested champion.',
+        visualChanges: 'Glowing flame arm mark, flowing crimson cape, ember belt gem.',
       },
       {
         stage: 5,
-        title: 'Dawnbreaker Sovereign',
-        description: 'Wreathed in living solar flare plating and a twin-spired golden crest.',
-        visualChanges: 'Sovereign sunplate armor, radiant flare aura, golden crest.',
+        title: 'Inferno Sovereign',
+        description: 'Crowned in a fur-trimmed ember mantle, dual flame gems, and a radiant golden cape.',
+        visualChanges: 'Fur-trimmed high collar, dual ember gems, flame-etched cape.',
       },
     ],
   },
@@ -461,33 +483,33 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     growthStages: [
       {
         stage: 1,
-        title: 'Apprentice Keeper',
-        description: 'Curious scholar wearing a slate-indigo robe and copper lantern charm.',
-        visualChanges: 'Hooded traveler robe, copper lantern charm, satchel.',
+        title: 'Frost Cub',
+        description: 'Keen-eyed snow leopard guardian clad in a teal leaf-cape and glacial gem.',
+        visualChanges: 'Teal leaf-mantle, ice chest gem, silver paw-bands.',
       },
       {
         stage: 2,
-        title: 'Grove Sentinel',
-        description: 'Attuned to ancient roots with bark-woven shoulder plates and rune-sash.',
-        visualChanges: 'Carved shoulder ward, indigo rune-sash, crystal vials.',
+        title: 'Glacier Scout',
+        description: 'Awakens crystal shoulder shards and carries a leather trail satchel.',
+        visualChanges: 'Shoulder ice crystals, leather satchel, frost-gem bracers.',
       },
       {
         stage: 3,
-        title: 'Aegis Mystic',
-        description: 'Surrounded by levitating amber ward-stones and monolith mantle plates.',
-        visualChanges: 'Levitating rune stones, sculpted stone mantle, gold trim.',
+        title: 'Rime Sentinel',
+        description: 'Crowned with an icy blue mane and a snowflake-etched guardian cloak.',
+        visualChanges: 'Frosty blue mane, snowflake cape, crystal foreleg guards.',
       },
       {
         stage: 4,
-        title: 'Waystone Sage',
-        description: 'Channeling starlit monolith rings and twin-etched arcane vestments.',
-        visualChanges: 'Arcane halo ring, gold-trimmed vestment, glowing sigil.',
+        title: 'Blizzard Warden',
+        description: 'Armored in sculpted ice pauldrons and surrounded by swirling frost wisps.',
+        visualChanges: 'Ice-forged pauldrons, swirling frost wisps, satchel.',
       },
       {
         stage: 5,
-        title: 'Elder Architect',
-        description: 'Awakened Waystone master bearing celestial vestments and orbiting light rings.',
-        visualChanges: 'Orbiting Waystone rings, obsidian-gold mantle, radiant crown.',
+        title: 'Sovereign of Frost',
+        description: 'Bears a glacial crown, ornate crystal barding, and a living blizzard aura.',
+        visualChanges: 'Glacial crown, full ice-crystal armor, snowflake aura.',
       },
     ],
   },

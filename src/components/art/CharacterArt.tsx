@@ -1,5 +1,9 @@
 import React from 'react';
-import { KAELEN_STAGE_IMAGES, getWeaponById } from '../../data/gameData';
+import {
+  CHARACTER_STAGE_IMAGES,
+  KAELEN_STAGE_IMAGES,
+  getWeaponById,
+} from '../../data/gameData';
 import { ActorMood, WeaponAttackStyle } from '../../systems/battleChoreography';
 import { TrailTerrainType } from '../../systems/trailPathSystem';
 import { CharacterId, TravelPace, WeaponDef } from '../../types/game';
@@ -526,6 +530,11 @@ export const CharacterArt: React.FC<CharacterArtProps> = ({
   const weapon = getWeaponById(equippedWeaponId);
   const kaelenSrc = KAELEN_STAGE_IMAGES[stage];
   const kaelenProcessed = useProcessedSprite(kaelenSrc);
+  const companionSrc =
+    characterId === 'lyra' || characterId === 'orin'
+      ? CHARACTER_STAGE_IMAGES[characterId][stage]
+      : '';
+  const companionProcessed = useProcessedSprite(companionSrc);
   const isStairs = terrain === 'stairs';
 
   const animClass = disablePoseCss
@@ -777,591 +786,177 @@ export const CharacterArt: React.FC<CharacterArtProps> = ({
     );
   }
 
-  const palette =
-    characterId === 'lyra'
-      ? {
-          cloak: stage >= 4 ? '#9A3412' : stage >= 2 ? '#C2410C' : '#B91C1C',
-          trim: stage >= 3 ? '#FDE047' : '#F59E0B',
-          skin: '#FCD5B5',
-          hair: '#7C2D12',
-          aura: '#FB923C',
-        }
-      : {
-          cloak: stage >= 4 ? '#312E81' : stage >= 2 ? '#4338CA' : '#334155',
-          trim: stage >= 3 ? '#FBBF24' : '#94A3B8',
-          skin: '#EED2B5',
-          hair: '#475569',
-          aura: '#818CF8',
-        };
-
-  const clampedKnee = Math.max(0, Math.min(1, kneeBend));
-  const clampedSeat = Math.max(0, Math.min(1, seatedRatio));
-  const clampedArm = Math.max(-1, Math.min(1, armSpread));
-  // When seated in camp chair, keep hips elevated right on the quilted cushion (-4px vs standing) while thighs bend forward onto seat edge
-  const bendHipDrop = clampedSeat > 0.02 ? -clampedSeat * 4.5 : clampedKnee * 9.5;
-  const seatBackShiftX = clampedSeat > 0.02 ? -clampedSeat * 4.5 : 0;
-
-  const isTravel = pose === 'travel' || (disablePoseCss && Math.abs(stridePhase) > 0.02);
-  const stepLiftPeak = isStairs ? 12.5 : 8.8;
-  const strideSpan = isStairs ? 10.0 : 12.0;
-  const bipedTheta =
-    walkCycleRad !== undefined && isTravel
+  const cBounds = companionProcessed?.bounds;
+  const isFlame = characterId === 'lyra';
+  const defaultAspect = isFlame ? 0.62 : 0.94;
+  const companionAspect =
+    cBounds && cBounds.height > 0 ? cBounds.width / cBounds.height : defaultAspect;
+  const isCompanionWalking =
+    disablePoseCss && (pose === 'travel' || Math.abs(stridePhase) > 0.02);
+  const companionSeated = disablePoseCss ? Math.max(0, Math.min(1, seatedRatio)) : 0;
+  const isCompanionSeated = companionSeated > 0.02;
+  const compCycleTheta =
+    walkCycleRad !== undefined && isCompanionWalking
       ? walkCycleRad
       : Math.asin(Math.max(-1, Math.min(1, stridePhase)));
-  const gaitAmp = isTravel
+  const compAmp = isCompanionWalking
     ? walkAmplitude !== undefined
       ? Math.max(0, Math.min(1, walkAmplitude))
       : Math.min(1, Math.max(Math.abs(stridePhase), pose === 'travel' ? 1 : 0))
     : 0;
-
-  const leftSwing = Math.sin(bipedTheta) * gaitAmp; // +1 = forward reach, -1 = stance back
-  const rightSwing = Math.sin(bipedTheta + Math.PI) * gaitAmp;
-  const leftPassing = Math.cos(bipedTheta) * gaitAmp; // >0 = swinging forward through air; <=0 = planted stance
-  const rightPassing = Math.cos(bipedTheta + Math.PI) * gaitAmp;
-  const strideOffset = leftSwing * strideSpan;
-
-  const leftLift = leftPassing > 0 ? Math.pow(leftPassing, 0.72) * stepLiftPeak : 0;
-  const rightLift = rightPassing > 0 ? Math.pow(rightPassing, 0.72) * stepLiftPeak : 0;
-
-  // When seated facing left (-scale-x-100), +X in SVG points toward the chair front edge & campfire
-  const leftFootX = clampedSeat > 0.02
-    ? 52 + clampedSeat * 20
-    : 52 + leftSwing * strideSpan - clampedKnee * 2.5;
-  const leftFootY = clampedSeat > 0.02
-    ? 104
-    : 104 - leftLift - clampedKnee * 1.5;
-  const leftKneeX = clampedSeat > 0.02
-    ? 51 + clampedSeat * 24
-    : 51 + leftSwing * (strideSpan * 0.65) + (leftPassing > 0 ? leftPassing * 5.2 : -1.2) - clampedKnee * 7.5;
-  const leftKneeY = clampedSeat > 0.02
-    ? 92 - clampedSeat * 14
-    : 92 - leftLift * 0.85 + clampedKnee * 3;
-
-  const rightFootX = clampedSeat > 0.02
-    ? 68 + clampedSeat * 16
-    : 68 + rightSwing * strideSpan + clampedKnee * 2.5;
-  const rightFootY = clampedSeat > 0.02
-    ? 104
-    : 104 - rightLift - clampedKnee * 1.5;
-  const rightKneeX = clampedSeat > 0.02
-    ? 69 + clampedSeat * 19
-    : 69 + rightSwing * (strideSpan * 0.65) + (rightPassing > 0 ? rightPassing * 5.2 : -1.2) + clampedKnee * 7.5;
-  const rightKneeY = clampedSeat > 0.02
-    ? 92 - clampedSeat * 14
-    : 92 - rightLift * 0.85 + clampedKnee * 3;
-
-  const leftFootTiltDeg = isTravel
-    ? leftPassing > 0
-      ? -leftPassing * 16
-      : 0
+  const compLeftSin = isCompanionWalking ? Math.sin(compCycleTheta) * compAmp : 0;
+  const compLeftCos = isCompanionWalking ? Math.cos(compCycleTheta) * compAmp : 0;
+  const compStepLeftY = isCompanionWalking ? Math.max(0, compLeftCos) * (isStairs ? 4.5 : 3) : 0;
+  const compStepRightY = isCompanionWalking ? Math.max(0, -compLeftCos) * (isStairs ? 4.5 : 3) : 0;
+  const compBobPx = isCompanionWalking
+    ? Math.abs(Math.sin(compCycleTheta)) * (isStairs ? 3.8 : 2.6) * compAmp
     : 0;
-  const rightFootTiltDeg = isTravel
-    ? rightPassing > 0
-      ? -rightPassing * 16
-      : 0
-    : 0;
+  const compLeanDeg = isCompanionWalking ? Math.sin(compCycleTheta) * 1.8 * compAmp : 0;
+  const compSeatScaleX = isCompanionSeated ? 1 + companionSeated * 0.05 : 1;
+  const compSeatScaleY = isCompanionSeated ? 1 - companionSeated * 0.12 : 1;
+  const compKneeDropPx = disablePoseCss ? Math.max(0, Math.min(1, kneeBend)) * 5 : 0;
 
-  // Counter-rotating arms during walking (left arm forward when right leg is forward)
-  const walkArmSwingX = isTravel ? -leftSwing * 8.5 : 0;
-  const walkArmSwingY = isTravel ? -Math.abs(leftSwing) * 3.0 : 0;
-  const walkTorsoWeightBob = isTravel ? Math.abs(leftSwing) * 2.4 : 0;
-  const scarfFlutter = isTravel ? leftSwing * 4.5 : 0;
-
-  const effectiveStyle: WeaponAttackStyle =
-    attackStyle ?? (weapon ? weapon.attackStyle : 'unarmed');
-  const armPivotY = Math.max(-10, Math.min(10, weaponAngleDelta * 0.14 + walkArmSwingY));
-  const armPivotX =
-    (weaponAngleDelta > 15 ? 3 : weaponAngleDelta < -15 ? -3 : 0) +
-    (isTravel ? stridePhase * 6.5 : 0) +
-    thrustOffsetPx * 0.72;
-
-  const isBowDraw = effectiveStyle === 'bow' && (bowDrawProgress > 0.03 || bowArrowNocked);
-  const isFreeCast =
-    (effectiveStyle === 'magic_wand' || effectiveStyle === 'magic_staff') &&
-    freeHandCastProgress > 0.05;
-  const isUnarmedBattle = effectiveStyle === 'unarmed' && disablePoseCss;
-  const isShockedPose = mood === 'shocked' && !disablePoseCss ? false : mood === 'shocked';
-  const hasJumpArmPose = Math.abs(clampedArm) > 0.06 && !isBowDraw && !isFreeCast && !twoHandGrip && !isUnarmedBattle;
-
-  const leftHandX = isBowDraw
-    ? 66 - bowDrawProgress * 16
-    : isFreeCast
-    ? 34 + freeHandCastProgress * 46
-    : twoHandGrip
-    ? 78 + armPivotX * 0.4
-    : isUnarmedBattle
-    ? 82 + thrustOffsetPx * 0.3
-    : isShockedPose
-    ? 26
-    : clampedSeat > 0.25
-    ? 60 + armReachRatio * 18
-    : hasJumpArmPose
-    ? clampedArm < 0
-      ? 24 + clampedArm * 6
-      : 30 - clampedArm * 10
-    : 32 + strideOffset * 0.7 + armReachRatio * 14;
-
-  const leftHandY = isBowDraw
-    ? 57
-    : isFreeCast
-    ? 64 - freeHandCastProgress * 14
-    : twoHandGrip
-    ? 67 + armPivotY * 0.5
-    : isUnarmedBattle
-    ? 56
-    : isShockedPose
-    ? 39 + bendHipDrop * 0.4
-    : clampedSeat > 0.25
-    ? 69 + bendHipDrop - breathOffsetPx * 0.5
-    : hasJumpArmPose
-    ? (clampedArm < 0 ? 64 + clampedArm * 6 : 66 - clampedArm * 15) + bendHipDrop
-    : 68 - armPivotY * 0.3 + walkArmSwingY + bendHipDrop;
-
-  const rightHandX = isBowDraw
-    ? 93
-    : isUnarmedBattle
-    ? 88 + thrustOffsetPx * 0.95
-    : isShockedPose
-    ? 91
-    : clampedSeat > 0.25
-    ? 74 + armReachRatio * 16
-    : hasJumpArmPose
-    ? clampedArm < 0
-      ? 36 + clampedArm * 10
-      : 90 + clampedArm * 6
-    : 90 + armPivotX + armReachRatio * 12;
-
-  const rightHandY = isBowDraw
-    ? 57
-    : isUnarmedBattle
-    ? 59
-    : isShockedPose
-    ? 38 + bendHipDrop * 0.4
-    : clampedSeat > 0.25
-    ? 70 + bendHipDrop - breathOffsetPx * 0.5
-    : hasJumpArmPose
-    ? (clampedArm < 0 ? 62 + clampedArm * 5 : 62 - clampedArm * 16) + bendHipDrop
-    : 62 + armPivotY + bendHipDrop + armReachRatio * 6;
+  const compMountX = isFlame ? 0.72 : 0.56;
+  const compMountY = isFlame ? 0.56 : 0.52;
+  const compStrapX = isFlame ? 0.44 : 0.48;
+  const compStrapY = isFlame ? 0.42 : 0.44;
+  const compMountStyle = isFlame ? 'hand' : 'harness';
+  const compFurColor = isFlame ? '#7C2D12' : '#E2E8F0';
+  const compCuffColor = isFlame ? '#D97706' : '#38BDF8';
 
   return (
     <div
-      data-shadow-veil={invisible ? 'active' : 'off'}
+      data-character-sprite={characterId}
+      data-character-stage={stage}
       className={`relative inline-flex items-end justify-center transition-all duration-300 ${animClass} ${
-        invisible ? 'opacity-60' : 'opacity-100'
+        invisible ? 'opacity-65' : 'opacity-100'
       } ${className}`}
-      style={
-        invisible
-          ? {
-              filter: 'drop-shadow(0 0 10px rgba(30, 27, 75, 0.85)) brightness(0.86)',
-            }
-          : undefined
-      }
     >
-      {invisible && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none z-25 overflow-visible"
-        >
-          <div className="absolute inset-[12%] rounded-full bg-indigo-950/40 blur-md animate-[auraPulse_2.1s_ease-in-out_infinite]" />
-          <span className="absolute left-[18%] bottom-[32%] w-1.5 h-1.5 rounded-full bg-indigo-300/60 animate-[floatGentle_2s_ease-in-out_infinite]" />
-          <span className="absolute right-[18%] top-[24%] w-2 h-2 rounded-full bg-indigo-900/75 ring-1 ring-indigo-300/40 animate-[floatGentle_2.5s_ease-in-out_infinite]" />
-        </div>
-      )}
+      {/* Ground Contact Shadow */}
       {scenic && !disablePoseCss && (
         <div
           aria-hidden="true"
-          className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-[72%] h-3 rounded-full bg-black/45 blur-[3px] pointer-events-none"
+          className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-[78%] h-3 rounded-full bg-black/45 blur-[3px] pointer-events-none"
         />
       )}
 
-      <div
-        className={`relative h-full aspect-square max-w-full ${disablePoseCss ? '' : 'transition-transform duration-200'} ${
-          facing === 'left' ? '-scale-x-100' : ''
-        }`}
-        style={{
-          filter:
-            hitFlash > 0.05
-              ? `brightness(${1 + hitFlash * 0.85}) drop-shadow(0 0 10px rgba(244,63,94,0.8))`
-              : mood === 'defeated'
-              ? 'brightness(0.75) saturate(0.7)'
-              : undefined,
-        }}
-      >
-        <svg
-          viewBox="0 0 120 112"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="relative z-10 w-full h-full overflow-visible"
-          aria-label={`${characterId} stage ${stage}`}
+      {/* Alternating footfall contact shadows synced to stride */}
+      {isCompanionWalking && !isCompanionSeated && (
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-0.5 inset-x-[18%] h-2.5 flex items-center justify-between pointer-events-none z-0"
         >
-          {/* Stage 4-5 Halo / Orbiting Runes */}
-          {stage >= 4 && (
-            <g className="animate-[auraPulse_2.4s_ease-in-out_infinite]">
-              <circle
-                cx="60"
-                cy="56"
-                r={stage >= 5 ? 49 : 45}
-                stroke={palette.aura}
-                strokeWidth={stage >= 5 ? '2.5' : '2'}
-                strokeDasharray="8 6"
-                opacity={stage >= 5 ? '0.9' : '0.65'}
-              />
-              <circle cx="22" cy="36" r="3.5" fill={palette.trim} />
-              <circle cx="98" cy="36" r="3.5" fill={palette.trim} />
-              <circle cx="60" cy="10" r={stage >= 5 ? 5 : 4} fill={palette.trim} />
-              {stage >= 5 && (
-                <>
-                  <circle cx="18" cy="72" r="3" fill={palette.trim} />
-                  <circle cx="102" cy="72" r="3" fill={palette.trim} />
-                </>
-              )}
-            </g>
-          )}
-
-          {/* Stage 3 Floating Ward / Crest Sparkles */}
-          {stage === 3 && (
-            <g opacity="0.85">
-              <polygon points="24,42 28,36 32,42 28,48" fill={palette.trim} />
-              <polygon points="88,42 92,36 96,42 92,48" fill={palette.trim} />
-            </g>
-          )}
-
-          {/* Warded Hex Shield */}
-          {warded && (
-            <polygon
-              points="60,12 98,34 98,82 60,104 22,82 22,34"
-              fill="#F59E0B"
-              fillOpacity="0.16"
-              stroke="#FBBF24"
-              strokeWidth="3"
-            />
-          )}
-
-          {/* Subtle SVG shadow when not scenic */}
-          {!scenic && (
-            <ellipse cx="60" cy="107" rx={20 + stage * 2} ry="4.5" fill="#0F172A" opacity="0.22" />
-          )}
-
-          {/* Hiding / Sleeping crouch shift (only when external choreography is not driving crouch directly) */}
-          <g
-            transform={
-              !disablePoseCss && pose === 'hiding'
-                ? 'translate(0, 18) scale(1, 0.86)'
-                : !disablePoseCss && pose === 'sleeping'
-                ? 'translate(0, 22) scale(1, 0.80)'
-                : undefined
-            }
-          >
-            {/* Articulated Legs / Knee Bend & Foot Lift with continuous stance-and-swing gait */}
-            <path
-              d={`M${51 + seatBackShiftX} ${82 + bendHipDrop} Q${leftKneeX} ${leftKneeY} ${leftFootX} ${leftFootY}`}
-              stroke="#1E293B"
-              strokeWidth={stage >= 3 ? 8 : 7}
-              strokeLinecap="round"
-              fill="none"
-            />
-            <path
-              d={`M${69 + seatBackShiftX} ${82 + bendHipDrop} Q${rightKneeX} ${rightKneeY} ${rightFootX} ${rightFootY}`}
-              stroke="#1E293B"
-              strokeWidth={stage >= 3 ? 8 : 7}
-              strokeLinecap="round"
-              fill="none"
-            />
-            <ellipse
-              cx={leftFootX}
-              cy={leftFootY + 1}
-              rx="6.2"
-              ry="3.6"
-              fill={palette.trim}
-              transform={`rotate(${leftFootTiltDeg.toFixed(1)} ${leftFootX} ${leftFootY + 1})`}
-            />
-            <ellipse
-              cx={rightFootX}
-              cy={rightFootY + 1}
-              rx="6.2"
-              ry="3.6"
-              fill={palette.trim}
-              transform={`rotate(${rightFootTiltDeg.toFixed(1)} ${rightFootX} ${rightFootY + 1})`}
-            />
-
-            {/* Upper Body / Torso / Head shifts cleanly with kneeBend / seated hip anchor, walk weight bob, recline & breathing */}
-            <g
-              transform={`translate(${seatBackShiftX.toFixed(2)}, ${(bendHipDrop - breathOffsetPx - walkTorsoWeightBob).toFixed(2)}) rotate(${reclineDeg.toFixed(
-                2
-              )} 60 78)`}
-            >
-              {/* Flowing Scarf / Mantle for Stage 2+ */}
-              {stage >= 2 && (
-                <path
-                  d={`M42 48 C${24 - scarfFlutter} 52, ${16 - scarfFlutter * 1.2} 68, ${22 - scarfFlutter} ${82 - Math.abs(scarfFlutter) * 0.5} C30 78, 38 72, 46 64 Z`}
-                  fill={palette.cloak}
-                  opacity="0.9"
-                />
-              )}
-
-              {/* Torso / Tunic / Armor scaling by Stage */}
-              <path
-                d={
-                  stage >= 3
-                    ? 'M38 48 L82 48 L86 86 L34 86 Z'
-                    : 'M42 50 L78 50 L81 84 L39 84 Z'
-                }
-                fill={palette.cloak}
-                stroke="#0F172A"
-                strokeWidth="2.5"
-                strokeLinejoin="round"
-              />
-
-              {/* Stage 2+ Shoulder Pauldrons */}
-              {stage >= 2 && (
-                <g>
-                  <path
-                    d="M34 50 C34 42, 46 42, 48 52 Z"
-                    fill={palette.trim}
-                    stroke="#0F172A"
-                    strokeWidth="2"
-                  />
-                  <path
-                    d="M86 50 C86 42, 74 42, 72 52 Z"
-                    fill={palette.trim}
-                    stroke="#0F172A"
-                    strokeWidth="2"
-                  />
-                </g>
-              )}
-
-              {/* Center Belt & Chest Sigil */}
-              <rect x="40" y="70" width="40" height="6" rx="2" fill="#1E293B" />
-              <circle cx="60" cy="73" r="4" fill={palette.trim} />
-              {stage >= 3 && (
-                <polygon
-                  points="60,54 66,61 60,68 54,61"
-                  fill={palette.trim}
-                  stroke="#0F172A"
-                  strokeWidth="1.5"
-                />
-              )}
-
-              {/* Head */}
-              <circle
-                cx="60"
-                cy="34"
-                r="15"
-                fill={palette.skin}
-                stroke="#0F172A"
-                strokeWidth="2.5"
-              />
-
-              {characterId === 'lyra' && (
-                <g>
-                  <path
-                    d="M45 32 C46 18, 74 18, 75 32 C70 24, 52 24, 45 32 Z"
-                    fill={palette.hair}
-                    stroke="#0F172A"
-                    strokeWidth="2"
-                  />
-                  {stage >= 2 && (
-                    <path
-                      d="M47 26 L60 18 L73 26"
-                      stroke={palette.trim}
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    />
-                  )}
-                  {stage >= 4 && (
-                    <polygon
-                      points="60,10 64,18 56,18"
-                      fill="#FDE047"
-                      stroke="#9A3412"
-                      strokeWidth="1.5"
-                    />
-                  )}
-                </g>
-              )}
-              {characterId === 'orin' && (
-                <g>
-                  <path
-                    d="M43 34 C42 16, 78 16, 77 34 C72 22, 48 22, 43 34 Z"
-                    fill={palette.cloak}
-                    stroke="#0F172A"
-                    strokeWidth="2"
-                  />
-                  {stage >= 2 && (
-                    <circle
-                      cx="60"
-                      cy="23"
-                      r="3.5"
-                      fill={palette.trim}
-                      stroke="#0F172A"
-                      strokeWidth="1.5"
-                    />
-                  )}
-                </g>
-              )}
-
-              {/* Expressive Eyes, Brows & Mouth driven by pose + mood + blink */}
-              {effectiveEyesClosed ? (
-                <>
-                  <path d="M50 35 Q55 39 59 35" stroke="#0F172A" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-                  <path d="M61 35 Q65 39 70 35" stroke="#0F172A" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-                  <path d="M56 42 Q60 44.5 64 42" stroke="#0F172A" strokeWidth="1.7" strokeLinecap="round" fill="none" />
-                  {effectiveShowZzz && (
-                    <>
-                      <text x="77" y="21" fill="#FDE047" stroke="#78350F" strokeWidth="0.6" fontSize="9" fontWeight="700">z</text>
-                      <text x="84" y="15" fill="#FDE047" stroke="#78350F" strokeWidth="0.6" fontSize="11" fontWeight="700">Z</text>
-                    </>
-                  )}
-                </>
-              ) : blink ? (
-                <>
-                  <path d="M51 35 Q55 37 58 35" stroke="#0F172A" strokeWidth="2.2" strokeLinecap="round" />
-                  <path d="M62 35 Q65 37 69 35" stroke="#0F172A" strokeWidth="2.2" strokeLinecap="round" />
-                </>
-              ) : mood === 'shocked' ? (
-                <>
-                  {/* Wide startled eyes + contracted pupils + arched brows + gasping mouth + shock burst */}
-                  <path d="M49 27.5 Q54.5 23 59 27.5" stroke="#0F172A" strokeWidth="2.1" strokeLinecap="round" fill="none" />
-                  <path d="M61 27.5 Q65.5 23 71 27.5" stroke="#0F172A" strokeWidth="2.1" strokeLinecap="round" fill="none" />
-                  <circle cx="54.5" cy="34.5" r="4.1" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.3" />
-                  <circle cx="65.5" cy="34.5" r="4.1" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.3" />
-                  <circle cx="55.3" cy="34.5" r="1.4" fill="#0F172A" />
-                  <circle cx="66.3" cy="34.5" r="1.4" fill="#0F172A" />
-                  <ellipse cx="60" cy="43" rx="3.4" ry="4.2" fill="#7F1D1D" stroke="#0F172A" strokeWidth="1.5" />
-                  <path d="M80 18 L88 12 M82 24 L91 23 M76 12 L81 5" stroke="#FDE047" strokeWidth="2.4" strokeLinecap="round" />
-                  <path d="M36 22 C34 26, 33 28, 33 30 A3 3 0 1 0 39 30 C39 28, 38 26, 36 22 Z" fill="#38BDF8" stroke="#0F172A" strokeWidth="1.1" />
-                </>
-              ) : mood === 'alert' ? (
-                <>
-                  {/* Widened alert eyes + raised tense brows + crisp ! cue */}
-                  <path d="M49.5 28.5 Q54.5 26 58.5 29" stroke="#0F172A" strokeWidth="2" strokeLinecap="round" fill="none" />
-                  <path d="M61.5 29 Q65.5 26 70.5 28.5" stroke="#0F172A" strokeWidth="2" strokeLinecap="round" fill="none" />
-                  <circle cx="54.5" cy="34.5" r="3.4" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.2" />
-                  <circle cx="65.5" cy="34.5" r="3.4" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.2" />
-                  <circle cx="55.2" cy="34.5" r="1.7" fill="#0F172A" />
-                  <circle cx="66.2" cy="34.5" r="1.7" fill="#0F172A" />
-                  <ellipse cx="60" cy="42.5" rx="2.3" ry="1.7" fill="#7F1D1D" stroke="#0F172A" strokeWidth="1.1" />
-                  <path d="M82 10 V18" stroke="#F59E0B" strokeWidth="2.8" strokeLinecap="round" />
-                  <circle cx="82" cy="22" r="1.6" fill="#F59E0B" />
-                </>
-              ) : pose === 'hiding' ? (
-                <>
-                  <path d="M50 31 L58 33" stroke="#0F172A" strokeWidth="2" strokeLinecap="round" />
-                  <path d="M70 31 L62 33" stroke="#0F172A" strokeWidth="2" strokeLinecap="round" />
-                  <circle cx="55" cy="35.5" r="2.3" fill="#0F172A" />
-                  <circle cx="65" cy="35.5" r="2.3" fill="#0F172A" />
-                  <circle cx="56" cy="34.8" r="0.9" fill="#FFFFFF" />
-                  <circle cx="66" cy="34.8" r="0.9" fill="#FFFFFF" />
-                  <path d="M80 20 C82 24, 83 26, 83 28 A2.8 2.8 0 1 1 77.4 28 C77.4 26, 78.4 24, 80 20 Z" fill="#38BDF8" stroke="#0F172A" strokeWidth="1.1" />
-                </>
-              ) : mood === 'pain' || mood === 'defeated' ? (
-                <>
-                  <path d="M51 32 L57 35 L51 38" stroke="#0F172A" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M69 32 L63 35 L69 38" stroke="#0F172A" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-                  <ellipse cx="60" cy="43" rx="3.4" ry="2.6" fill="#7F1D1D" stroke="#0F172A" strokeWidth="1.4" />
-                  <path d="M80 20 C82 24, 83 26, 83 28 A3 3 0 1 1 77 28 C77 26, 78 24, 80 20 Z" fill="#38BDF8" stroke="#0F172A" strokeWidth="1.1" />
-                </>
-              ) : mood === 'determined' || mood === 'focused' ? (
-                <>
-                  <path d="M50 30 L58 33" stroke="#0F172A" strokeWidth="2.1" strokeLinecap="round" />
-                  <path d="M70 30 L62 33" stroke="#0F172A" strokeWidth="2.1" strokeLinecap="round" />
-                  <circle cx="55" cy="35.5" r="2.3" fill="#0F172A" />
-                  <circle cx="65" cy="35.5" r="2.3" fill="#0F172A" />
-                  <circle cx="56" cy="34.8" r="0.9" fill="#FFFFFF" />
-                  <circle cx="66" cy="34.8" r="0.9" fill="#FFFFFF" />
-                  <path d={mood === 'determined' ? 'M56 42.5 Q60 40 64 42.5' : 'M56 42 H64'} stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" />
-                </>
-              ) : mood === 'triumphant' ? (
-                <>
-                  <circle cx="55" cy="34.5" r="2.3" fill="#0F172A" />
-                  <circle cx="65" cy="34.5" r="2.3" fill="#0F172A" />
-                  <circle cx="55.8" cy="33.8" r="0.9" fill="#FFFFFF" />
-                  <circle cx="65.8" cy="33.8" r="0.9" fill="#FFFFFF" />
-                  <path d="M55 41.5 Q60 45.5 65 41.5" stroke="#0F172A" strokeWidth="1.9" strokeLinecap="round" />
-                </>
-              ) : (
-                <>
-                  <circle cx="55" cy="35" r="2.2" fill="#0F172A" />
-                  <circle cx="65" cy="35" r="2.2" fill="#0F172A" />
-                  <circle cx="55.7" cy="34.3" r="0.8" fill="#FFFFFF" />
-                  <circle cx="65.7" cy="34.3" r="0.8" fill="#FFFFFF" />
-                  {mood === 'exhausted' && (
-                    <>
-                      <ellipse cx="60" cy="42.5" rx="2.5" ry="1.8" fill="#7F1D1D" />
-                      <path d="M80 22 C82 25, 83 27, 83 29 A2.5 2.5 0 1 1 78 29 C78 27, 79 25, 80 22 Z" fill="#38BDF8" />
-                    </>
-                  )}
-                </>
-              )}
-            </g>
-
-            {/* Left Arm: bow draw pull / two-hand staff grip / arcane casting hand / jump swing / shock raise */}
-            <path
-              d={`M${42 + seatBackShiftX} ${54 + bendHipDrop} L${leftHandX} ${leftHandY}`}
-              stroke={palette.skin}
-              strokeWidth="6"
-              strokeLinecap="round"
-            />
-            {isFreeCast && (
-              <circle
-                cx={leftHandX}
-                cy={leftHandY}
-                r={3.5 + freeHandCastProgress * 2.5}
-                fill={weapon?.cinematicColor ?? palette.aura}
-                opacity={0.7}
-              />
-            )}
-            {isUnarmedBattle && (
-              <circle
-                cx={leftHandX}
-                cy={leftHandY}
-                r="4.5"
-                fill={palette.skin}
-                stroke="#0F172A"
-                strokeWidth="1.5"
-              />
-            )}
-
-            {/* Right Weapon / Punch / Balance Arm */}
-            <path
-              d={`M${78 + seatBackShiftX} ${54 + bendHipDrop} L${rightHandX} ${rightHandY}`}
-              stroke={palette.skin}
-              strokeWidth="6.5"
-              strokeLinecap="round"
-            />
-            {isUnarmedBattle && (
-              <circle
-                cx={rightHandX}
-                cy={rightHandY}
-                r="5"
-                fill={palette.skin}
-                stroke="#0F172A"
-                strokeWidth="1.6"
-              />
-            )}
-          </g>
-        </svg>
-
-        {/* Equipped Weapon gripped visibly inside Hero's right fist (hidden when stowed beside campfire chair) */}
-        {weapon && !hideEquippedWeapon && (
-          <HeldWeaponOverlay
-            weapon={weapon}
-            mountX={rightHandX / 120}
-            mountY={!disablePoseCss && pose === 'hiding' ? 0.60 : rightHandY / 112}
-            mountStyle="hand"
-            furColor={palette.skin}
-            cuffColor={palette.trim}
-            pose={pose}
-            weaponAngleDelta={weaponAngleDelta}
-            chargeGlow={chargeGlow}
-            swingArcProgress={swingArcProgress}
-            bowDrawProgress={bowDrawProgress}
-            bowArrowNocked={bowArrowNocked}
-            thrustOffsetPx={isBowDraw ? 0 : thrustOffsetPx * 0.28}
-            castGatherProgress={castGatherProgress}
-            showSlashArc={showSlashArc}
-            smooth={disablePoseCss}
+          <span
+            className="w-4 h-1.5 rounded-full bg-black/45 blur-[1.5px]"
+            style={{
+              transform: `translate(${(-compLeftSin * 4).toFixed(1)}px, ${(-compStepLeftY * 0.35).toFixed(1)}px) scale(${
+                compLeftCos <= 0 ? 1.15 : 0.72
+              })`,
+              opacity: compLeftCos <= 0 ? 0.65 : 0.25,
+            }}
           />
-        )}
+          <span
+            className="w-4 h-1.5 rounded-full bg-black/45 blur-[1.5px]"
+            style={{
+              transform: `translate(${(compLeftSin * 4).toFixed(1)}px, ${(-compStepRightY * 0.35).toFixed(1)}px) scale(${
+                compLeftCos >= 0 ? 1.15 : 0.72
+              })`,
+              opacity: compLeftCos >= 0 ? 0.65 : 0.25,
+            }}
+          />
+        </div>
+      )}
+
+      {/* Outer facing flip wrapper */}
+      <div
+        className={`relative h-full max-w-full ${facing === 'left' ? '-scale-x-100' : ''}`}
+        style={{ aspectRatio: `${companionAspect}` }}
+      >
+        <div
+          className={`relative w-full h-full ${disablePoseCss ? '' : 'transition-transform duration-300'} ${
+            !disablePoseCss && pose === 'hiding'
+              ? 'translate-y-4 scale-y-90'
+              : !disablePoseCss && pose === 'sleeping'
+              ? 'translate-y-5 scale-y-78 -rotate-6 origin-bottom'
+              : ''
+          }`}
+          style={{
+            transformOrigin: 'bottom center',
+            transform: isCompanionSeated
+              ? `translateY(${(breathOffsetPx * 0.6).toFixed(2)}px) rotate(${(-reclineDeg).toFixed(2)}deg) scale(${compSeatScaleX.toFixed(3)}, ${compSeatScaleY.toFixed(3)})`
+              : `translateY(${(compKneeDropPx - compBobPx).toFixed(2)}px) rotate(${compLeanDeg.toFixed(2)}deg)`,
+            filter:
+              hitFlash > 0.05
+                ? `brightness(${1 + hitFlash * 0.85}) drop-shadow(0 0 10px rgba(244,63,94,0.8))`
+                : mood === 'defeated'
+                ? 'brightness(0.75) saturate(0.7)'
+                : undefined,
+          }}
+        >
+          {warded && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full border-2 border-amber-400 bg-amber-400/15 pointer-events-none"
+            />
+          )}
+
+          {mood === 'shocked' && pose !== 'sleeping' && (
+            <svg viewBox="0 0 44 44" aria-hidden="true" className="absolute -top-4 -right-2 w-10 h-10 z-30 pointer-events-none overflow-visible">
+              <path d="M6 18 L14 14 M8 8 L17 12 M18 2 L21 10" stroke="#FDE047" strokeWidth="3" strokeLinecap="round" />
+              <circle cx="29" cy="14" r="9.5" fill="#FFFBEB" stroke="#DC2626" strokeWidth="2.2" />
+              <path d="M26.5 8.5 V15 M31.5 8.5 V15" stroke="#DC2626" strokeWidth="2.4" strokeLinecap="round" />
+              <circle cx="26.5" cy="18.2" r="1.3" fill="#DC2626" />
+              <circle cx="31.5" cy="18.2" r="1.3" fill="#DC2626" />
+            </svg>
+          )}
+          {mood === 'alert' && pose !== 'sleeping' && (
+            <svg viewBox="0 0 36 36" aria-hidden="true" className="absolute -top-3 right-0 w-8 h-8 z-30 pointer-events-none">
+              <circle cx="20" cy="15" r="9" fill="#FEF3C7" stroke="#D97706" strokeWidth="2" />
+              <path d="M20 9.5 V16" stroke="#B45309" strokeWidth="2.6" strokeLinecap="round" />
+              <circle cx="20" cy="19.5" r="1.5" fill="#B45309" />
+            </svg>
+          )}
+          {effectiveShowZzz && (
+            <div
+              aria-hidden="true"
+              className="absolute -top-4 right-0 z-30 pointer-events-none font-display font-bold text-amber-300 drop-shadow-[0_1px_3px_rgba(15,23,42,0.75)] flex items-end gap-0.5 animate-[floatGentle_2.2s_ease-in-out_infinite]"
+            >
+              <span className="text-xs">z</span>
+              <span className="text-sm -translate-y-1">Z</span>
+              <span className="text-base -translate-y-2">Z</span>
+            </div>
+          )}
+
+          <TransparentSprite
+            src={companionSrc}
+            alt={`${isFlame ? 'Flame Guardian' : 'Frost Guardian'} Stage ${stage}`}
+            className="w-full h-full object-contain object-bottom"
+          />
+
+          {weapon && !hideEquippedWeapon && (
+            <HeldWeaponOverlay
+              weapon={weapon}
+              mountX={compMountX}
+              mountY={compMountY}
+              strapX={compStrapX}
+              strapY={compStrapY}
+              mountStyle={compMountStyle}
+              furColor={compFurColor}
+              cuffColor={compCuffColor}
+              clawed={!isFlame}
+              pose={pose}
+              weaponAngleDelta={weaponAngleDelta}
+              chargeGlow={chargeGlow}
+              swingArcProgress={swingArcProgress}
+              bowDrawProgress={bowDrawProgress}
+              bowArrowNocked={bowArrowNocked}
+              thrustOffsetPx={thrustOffsetPx}
+              castGatherProgress={castGatherProgress}
+              showSlashArc={showSlashArc}
+              smooth={disablePoseCss}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

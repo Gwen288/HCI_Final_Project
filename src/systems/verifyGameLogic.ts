@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   CAMP_PROP_IMAGES,
   CHARACTERS,
@@ -6,6 +8,10 @@ import {
   HIDING_COVER_IMAGES,
   NORMAL_WEAPONS,
   OBSTACLE_SPRITE_IMAGES,
+  CHARACTER_STAGE_IMAGES,
+  KAELEN_STAGE_IMAGES,
+  LYRA_STAGE_IMAGES,
+  ORIN_STAGE_IMAGES,
   SPECIAL_WEAPONS,
   UI_ICON_IMAGES,
   assertWeaponHierarchy,
@@ -2673,6 +2679,40 @@ test('33.6 Uniform Movement Pace & Path Accuracy', 'Maintains uniform arc-length
   const t60 = simulateFps(60);
   const t120 = simulateFps(120);
   assert.ok(Math.abs(t20 - t60) < 1e-6 && Math.abs(t60 - t120) < 1e-6, '20Hz/60Hz/120Hz reach identical endpoint');
+});
+
+// 33.7 Character Replacement & 5-Stage Progression Visuals (Flame & Frost)
+test('33.7 Character Replacement Visuals', 'Lyra (Flame) and Orin (Frost) map 5 distinct stage sprites on disk while preserving Kaelen and progression rules', () => {
+  assert.equal(KAELEN_STAGE_IMAGES[1], '/assets/aistudio/level_1_aee1ad32.png');
+  assert.equal(KAELEN_STAGE_IMAGES[5], '/assets/aistudio/level_5_f9d643fe.png');
+
+  for (const [id, map] of [
+    ['kaelen', KAELEN_STAGE_IMAGES],
+    ['lyra', LYRA_STAGE_IMAGES],
+    ['orin', ORIN_STAGE_IMAGES],
+  ] as const) {
+    const seen = new Set<string>();
+    for (const stage of [1, 2, 3, 4, 5] as const) {
+      const url = map[stage];
+      assert.equal(CHARACTER_STAGE_IMAGES[id][stage], url);
+      assert.ok(!seen.has(url), `${id} stage ${stage} must have a distinct sprite`);
+      seen.add(url);
+      const diskPath = path.join(process.cwd(), 'public', url.replace(/^\//, ''));
+      assert.ok(fs.existsSync(diskPath), `Missing sprite file on disk: ${diskPath}`);
+    }
+    assert.equal(CHARACTERS[id].growthStages.length, 5);
+  }
+
+  assert.ok(LYRA_STAGE_IMAGES[1].includes('/flame/level_1.png'));
+  assert.ok(ORIN_STAGE_IMAGES[1].includes('/frost/level_1.png'));
+
+  // Verify selection and initial stage for replaced characters
+  const lyraState = selectCharacter(createInitialState(991), 'lyra');
+  const orinState = selectCharacter(createInitialState(992), 'orin');
+  assert.equal(lyraState.growthStage, 1);
+  assert.equal(orinState.growthStage, 1);
+  assert.equal(lyraState.selectedCharacterId, 'lyra');
+  assert.equal(orinState.selectedCharacterId, 'orin');
 });
 
 console.log(JSON.stringify(results, null, 2));
