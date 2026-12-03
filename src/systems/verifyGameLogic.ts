@@ -92,7 +92,11 @@ import {
   sampleRouteAt,
   sampleSectionLookAhead,
 } from './trailPathSystem';
-import { KAELEN_STAGE_RIGS, evaluateKaelenLegPose } from '../components/art/KaelenRig';
+import {
+  CHARACTER_STAGE_RIGS,
+  KAELEN_STAGE_RIGS,
+  evaluateKaelenLegPose,
+} from '../components/art/KaelenRig';
 import {
   acknowledgeLevelUp,
   activateSpecialAbility,
@@ -2713,6 +2717,53 @@ test('33.7 Character Replacement Visuals', 'Lyra (Flame) and Orin (Frost) map 5 
   assert.equal(orinState.growthStage, 1);
   assert.equal(lyraState.selectedCharacterId, 'lyra');
   assert.equal(orinState.selectedCharacterId, 'orin');
+});
+
+// 33.8 Unified Articulated Leg Rig & Shared Gameplay Parity Across All 3 Characters
+test('33.8 All 3 Characters Locomotion & Gameplay Parity', 'Kaelen, Lyra (Flame), and Orin (Frost) all use articulated alternating leg rigs and shared path/interaction systems', () => {
+  for (const id of ['kaelen', 'lyra', 'orin'] as const) {
+    for (const stage of [1, 2, 3, 4, 5] as const) {
+      const legs = CHARACTER_STAGE_RIGS[id][stage];
+      assert.ok(legs.length >= 2, `${id} stage ${stage} has articulated legs`);
+      const swings = legs.map((leg) =>
+        evaluateKaelenLegPose(leg, {
+          walkCycleRad: Math.PI * 0.5,
+          amplitude: 1,
+          isStairs: false,
+          kneeBend: 0,
+          seatedRatio: 0,
+        })
+      );
+      const hasForward = swings.some((p) => p.slideXPct > 0);
+      const hasBack = swings.some((p) => p.slideXPct < 0);
+      assert.ok(hasForward && hasBack, `${id} stage ${stage} legs alternate forward and back`);
+
+      const lifts = legs.map((leg) =>
+        evaluateKaelenLegPose(leg, {
+          walkCycleRad: 0,
+          amplitude: 1,
+          isStairs: true,
+          kneeBend: 0,
+          seatedRatio: 0,
+        })
+      );
+      assert.ok(lifts.some((p) => p.liftPct > 0), `${id} stage ${stage} lifts passing leg`);
+      assert.ok(lifts.some((p) => p.liftPct === 0), `${id} stage ${stage} plants stance leg`);
+    }
+
+    // Verify shared trail advance, obstacle clearing, and battle flow
+    let s = selectCharacter(createInitialState(404), id);
+    s = recordSteps(s, 1000, 'simulation');
+    s = advanceTrail(s);
+    if (s.scene === 'OBSTACLE') {
+      s = clearActiveObstacle(s);
+      assert.equal(s.scene, 'JOURNEY');
+    } else if (s.scene === 'ENCOUNTER') {
+      s = startBattle(s);
+      s = resolveBattle(s);
+      assert.equal(s.scene, 'JOURNEY');
+    }
+  }
 });
 
 console.log(JSON.stringify(results, null, 2));

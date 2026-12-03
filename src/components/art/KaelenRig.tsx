@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { CharacterId } from '../../types/game';
 import { useProcessedSprite } from './TransparentSprite';
 
 export interface KaelenLegDef {
@@ -406,6 +407,163 @@ export const KAELEN_STAGE_RIGS: Record<1 | 2 | 3 | 4 | 5, readonly KaelenLegDef[
   ],
 };
 
+const FLAME_BIPED_LEGS_BASE: readonly KaelenLegDef[] = [
+  {
+    id: 'legFar',
+    layer: 'far',
+    pivotX: 0.61,
+    pivotY: 0.71,
+    phaseOffsetRad: Math.PI,
+    maxSwingDeg: 16,
+    maxLiftPct: 4.5,
+    clipPoly: [
+      [0.50, 0.69],
+      [0.77, 0.69],
+      [0.77, 1.0],
+      [0.50, 1.0],
+    ],
+    erasePoly: [
+      [0.51, 0.73],
+      [0.76, 0.73],
+      [0.76, 1.0],
+      [0.51, 1.0],
+    ],
+  },
+  {
+    id: 'legNear',
+    layer: 'near',
+    pivotX: 0.39,
+    pivotY: 0.71,
+    phaseOffsetRad: 0,
+    maxSwingDeg: 17,
+    maxLiftPct: 4.8,
+    clipPoly: [
+      [0.27, 0.69],
+      [0.50, 0.69],
+      [0.50, 1.0],
+      [0.27, 1.0],
+    ],
+    erasePoly: [
+      [0.28, 0.73],
+      [0.49, 0.73],
+      [0.49, 1.0],
+      [0.28, 1.0],
+    ],
+  },
+];
+
+export const LYRA_STAGE_RIGS: Record<1 | 2 | 3 | 4 | 5, readonly KaelenLegDef[]> = {
+  1: FLAME_BIPED_LEGS_BASE,
+  2: FLAME_BIPED_LEGS_BASE,
+  3: FLAME_BIPED_LEGS_BASE,
+  4: FLAME_BIPED_LEGS_BASE,
+  5: FLAME_BIPED_LEGS_BASE,
+};
+
+const FROST_QUADRUPED_LEGS_BASE: readonly KaelenLegDef[] = [
+  {
+    id: 'hindFar',
+    layer: 'far',
+    pivotX: 0.44,
+    pivotY: 0.75,
+    phaseOffsetRad: 0.25 * Math.PI,
+    maxSwingDeg: 17,
+    maxLiftPct: 4.4,
+    clipPoly: [
+      [0.36, 0.72],
+      [0.53, 0.72],
+      [0.53, 0.99],
+      [0.36, 0.99],
+    ],
+    erasePoly: [
+      [0.37, 0.76],
+      [0.52, 0.76],
+      [0.52, 0.99],
+      [0.37, 0.99],
+    ],
+  },
+  {
+    id: 'foreFar',
+    layer: 'far',
+    pivotX: 0.76,
+    pivotY: 0.73,
+    phaseOffsetRad: Math.PI,
+    maxSwingDeg: 18,
+    maxLiftPct: 4.8,
+    clipPoly: [
+      [0.67, 0.70],
+      [0.89, 0.70],
+      [0.89, 0.995],
+      [0.67, 0.995],
+    ],
+    erasePoly: [
+      [0.68, 0.74],
+      [0.88, 0.74],
+      [0.88, 0.995],
+      [0.68, 0.995],
+    ],
+  },
+  {
+    id: 'hindNear',
+    layer: 'near',
+    pivotX: 0.29,
+    pivotY: 0.72,
+    phaseOffsetRad: 1.25 * Math.PI,
+    maxSwingDeg: 18,
+    maxLiftPct: 4.8,
+    clipPoly: [
+      [0.19, 0.69],
+      [0.37, 0.69],
+      [0.37, 1.0],
+      [0.19, 1.0],
+    ],
+    erasePoly: [
+      [0.20, 0.74],
+      [0.36, 0.74],
+      [0.36, 1.0],
+      [0.20, 1.0],
+    ],
+  },
+  {
+    id: 'foreNear',
+    layer: 'near',
+    pivotX: 0.59,
+    pivotY: 0.71,
+    phaseOffsetRad: 0,
+    maxSwingDeg: 19,
+    maxLiftPct: 5.0,
+    clipPoly: [
+      [0.50, 0.68],
+      [0.68, 0.68],
+      [0.68, 1.0],
+      [0.50, 1.0],
+    ],
+    erasePoly: [
+      [0.51, 0.73],
+      [0.67, 0.73],
+      [0.67, 1.0],
+      [0.51, 1.0],
+    ],
+  },
+];
+
+export const ORIN_STAGE_RIGS: Record<1 | 2 | 3 | 4 | 5, readonly KaelenLegDef[]> = {
+  1: FROST_QUADRUPED_LEGS_BASE,
+  2: FROST_QUADRUPED_LEGS_BASE,
+  3: FROST_QUADRUPED_LEGS_BASE,
+  4: FROST_QUADRUPED_LEGS_BASE,
+  5: FROST_QUADRUPED_LEGS_BASE,
+};
+
+export const CHARACTER_STAGE_RIGS: Record<
+  CharacterId,
+  Record<1 | 2 | 3 | 4 | 5, readonly KaelenLegDef[]>
+> = {
+  kaelen: KAELEN_STAGE_RIGS,
+  lyra: LYRA_STAGE_RIGS,
+  orin: ORIN_STAGE_RIGS,
+};
+
 export interface KaelenLegPose {
   rotateDeg: number;
   liftPct: number;
@@ -493,7 +651,7 @@ function buildPolygonPath(
 function buildSplitRig(
   cacheKey: string,
   objectUrl: string,
-  stage: 1 | 2 | 3 | 4 | 5
+  legDefs: readonly KaelenLegDef[]
 ): Promise<SplitRigAssets> {
   const cached = rigCache.get(cacheKey);
   if (cached) return Promise.resolve(cached);
@@ -512,7 +670,6 @@ function buildSplitRig(
       try {
         const w = img.naturalWidth || img.width;
         const h = img.naturalHeight || img.height;
-        const legDefs = KAELEN_STAGE_RIGS[stage];
 
         const torsoCanvas = document.createElement('canvas');
         torsoCanvas.width = w;
@@ -570,6 +727,7 @@ function buildSplitRig(
 }
 
 interface KaelenWalkRigProps {
+  characterId?: CharacterId;
   src: string;
   stage: 1 | 2 | 3 | 4 | 5;
   alt: string;
@@ -585,6 +743,7 @@ interface KaelenWalkRigProps {
 }
 
 export const KaelenWalkRig: React.FC<KaelenWalkRigProps> = ({
+  characterId = 'kaelen',
   src,
   stage,
   alt,
@@ -604,19 +763,20 @@ export const KaelenWalkRig: React.FC<KaelenWalkRigProps> = ({
   useEffect(() => {
     if (!processed) return;
     let cancelled = false;
-    const key = `${src}::stage${stage}`;
+    const key = `${characterId}::${src}::stage${stage}`;
     const existing = rigCache.get(key);
     if (existing) {
       setRig(existing);
       return;
     }
-    buildSplitRig(key, processed.objectUrl, stage).then((res) => {
+    const legDefs = CHARACTER_STAGE_RIGS[characterId][stage];
+    buildSplitRig(key, processed.objectUrl, legDefs).then((res) => {
       if (!cancelled) setRig(res);
     });
     return () => {
       cancelled = true;
     };
-  }, [processed, src, stage]);
+  }, [processed, characterId, src, stage]);
 
   // Continuous cycle angle drives alternating swing/passing lift cleanly; falls back cleanly to stridePhase
   const activeWalking = isWalking || Math.abs(stridePhase) > 0.02;

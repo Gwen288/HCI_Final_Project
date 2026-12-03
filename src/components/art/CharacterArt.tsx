@@ -808,13 +808,9 @@ export const CharacterArt: React.FC<CharacterArtProps> = ({
   const compLeftCos = isCompanionWalking ? Math.cos(compCycleTheta) * compAmp : 0;
   const compStepLeftY = isCompanionWalking ? Math.max(0, compLeftCos) * (isStairs ? 4.5 : 3) : 0;
   const compStepRightY = isCompanionWalking ? Math.max(0, -compLeftCos) * (isStairs ? 4.5 : 3) : 0;
-  const compBobPx = isCompanionWalking
-    ? Math.abs(Math.sin(compCycleTheta)) * (isStairs ? 3.8 : 2.6) * compAmp
-    : 0;
-  const compLeanDeg = isCompanionWalking ? Math.sin(compCycleTheta) * 1.8 * compAmp : 0;
+  const compBobPx = 0; // Grounded at bottom-0: legs alternate via KaelenWalkRig with 0% container hopping
   const compSeatScaleX = isCompanionSeated ? 1 + companionSeated * 0.05 : 1;
   const compSeatScaleY = isCompanionSeated ? 1 - companionSeated * 0.12 : 1;
-  const compKneeDropPx = disablePoseCss ? Math.max(0, Math.min(1, kneeBend)) * 5 : 0;
 
   const compMountX = isFlame ? 0.72 : 0.56;
   const compMountY = isFlame ? 0.56 : 0.52;
@@ -883,8 +879,10 @@ export const CharacterArt: React.FC<CharacterArtProps> = ({
           style={{
             transformOrigin: 'bottom center',
             transform: isCompanionSeated
-              ? `translateY(${(breathOffsetPx * 0.6).toFixed(2)}px) rotate(${(-reclineDeg).toFixed(2)}deg) scale(${compSeatScaleX.toFixed(3)}, ${compSeatScaleY.toFixed(3)})`
-              : `translateY(${(compKneeDropPx - compBobPx).toFixed(2)}px) rotate(${compLeanDeg.toFixed(2)}deg)`,
+              ? `scale(${compSeatScaleX.toFixed(3)}, ${compSeatScaleY.toFixed(3)})`
+              : compBobPx !== 0
+              ? `translateY(${-compBobPx}px)`
+              : undefined,
             filter:
               hitFlash > 0.05
                 ? `brightness(${1 + hitFlash * 0.85}) drop-shadow(0 0 10px rgba(244,63,94,0.8))`
@@ -927,35 +925,48 @@ export const CharacterArt: React.FC<CharacterArtProps> = ({
             </div>
           )}
 
-          <TransparentSprite
+          <KaelenWalkRig
+            characterId={characterId}
             src={companionSrc}
+            stage={stage}
             alt={`${isFlame ? 'Flame Guardian' : 'Frost Guardian'} Stage ${stage}`}
-            className="w-full h-full object-contain object-bottom"
-          />
-
-          {weapon && !hideEquippedWeapon && (
-            <HeldWeaponOverlay
-              weapon={weapon}
-              mountX={compMountX}
-              mountY={compMountY}
-              strapX={compStrapX}
-              strapY={compStrapY}
-              mountStyle={compMountStyle}
-              furColor={compFurColor}
-              cuffColor={compCuffColor}
-              clawed={!isFlame}
-              pose={pose}
-              weaponAngleDelta={weaponAngleDelta}
-              chargeGlow={chargeGlow}
-              swingArcProgress={swingArcProgress}
-              bowDrawProgress={bowDrawProgress}
-              bowArrowNocked={bowArrowNocked}
-              thrustOffsetPx={thrustOffsetPx}
-              castGatherProgress={castGatherProgress}
-              showSlashArc={showSlashArc}
-              smooth={disablePoseCss}
-            />
-          )}
+            walkCycleRad={walkCycleRad}
+            stridePhase={
+              walkAmplitude !== undefined && isCompanionWalking
+                ? Math.sin(compCycleTheta) * walkAmplitude
+                : stridePhase
+            }
+            isWalking={isCompanionWalking}
+            isStairs={isStairs}
+            kneeBend={disablePoseCss ? kneeBend : 0}
+            seatedRatio={companionSeated}
+            reclineDeg={reclineDeg}
+            breathOffsetPx={breathOffsetPx}
+          >
+            {weapon && !hideEquippedWeapon && (
+              <HeldWeaponOverlay
+                weapon={weapon}
+                mountX={compMountX}
+                mountY={compMountY}
+                strapX={compStrapX}
+                strapY={compStrapY}
+                mountStyle={compMountStyle}
+                furColor={compFurColor}
+                cuffColor={compCuffColor}
+                clawed={!isFlame}
+                pose={pose}
+                weaponAngleDelta={weaponAngleDelta}
+                chargeGlow={chargeGlow}
+                swingArcProgress={swingArcProgress}
+                bowDrawProgress={bowDrawProgress}
+                bowArrowNocked={bowArrowNocked}
+                thrustOffsetPx={thrustOffsetPx}
+                castGatherProgress={castGatherProgress}
+                showSlashArc={showSlashArc}
+                smooth={disablePoseCss}
+              />
+            )}
+          </KaelenWalkRig>
         </div>
       </div>
     </div>
