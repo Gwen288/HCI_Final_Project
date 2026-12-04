@@ -2806,6 +2806,60 @@ test('33.9 Per-Region Obstacle Sizing & Rest Eyes', 'Calibrates obstacle footpri
   assert.equal(wakeFrame.eyesClosed, false, 'Eyes reopen upon waking');
 });
 
+// 33.10 Weather Snow Removal & Sword Strike Animation Sync
+test('33.10 Weather & Sword Combat', 'Removes snow weather, preserves rain & other weather presets, and syncs sword strike arc/thrust with contact impact', () => {
+  // 1. Weather conditions exclude snow and preserve rain
+  const previewModes = [
+    'auto',
+    'clear_day',
+    'cloudy_day',
+    'overcast_day',
+    'windy_day',
+    'drizzle_day',
+    'heavy_rain_day',
+    'sunset_dusk',
+    'clear_night',
+    'rainy_night',
+  ] as const;
+  for (const mode of previewModes) {
+    const f = evaluateAtmosphereFrame({
+      locationIndex: 1,
+      nowMs: 1_700_000_000_000,
+      runSeed: 101,
+      previewMode: mode,
+    });
+    assert.ok(!f.atmosphereLabel.toLowerCase().includes('snow'), `Preset ${mode} must not emit snow`);
+  }
+  const rainFrame = evaluateAtmosphereFrame({
+    locationIndex: 1,
+    nowMs: 1_700_000_000_000,
+    runSeed: 101,
+    previewMode: 'heavy_rain_day',
+  });
+  assert.ok(rainFrame.rainIntensity > 0.4, 'Rain intensity active during heavy_rain_day');
+
+  // 2. Sword strike arc + thrust + contact synchronization (without affecting bow/magic)
+  const sword = NORMAL_WEAPONS.find((w) => w.attackStyle === 'sword')!;
+  const tl = buildBattleTimeline({
+    locationIndex: 1,
+    willWin: true,
+    charId: 'lyra',
+    charName: 'Lyra',
+    enemyName: 'Dire Wolf',
+    weapon: sword,
+    totalPower: 10,
+  });
+  const beat = tl.beats.find((b) => b.kind === 'hero_attack')!;
+  const beatDurMs = beat.endMs - beat.startMs;
+  const strikeFrame = evaluateBattleFrame(tl, beat.startMs + beatDurMs * 0.52);
+  assert.equal(strikeFrame.hero.showSlashArc, true);
+  assert.ok(strikeFrame.hero.swingArcProgress > 0.3, 'Sword swingArcProgress active during strike');
+  assert.ok(strikeFrame.hero.thrustOffsetPx > 0, 'Sword lunge thrustOffsetPx active during strike');
+  assert.equal(strikeFrame.hero.projectileProgress, 0, 'Sword does not fire ranged projectile');
+  const impactFrame = evaluateBattleFrame(tl, beat.contactMs + 20);
+  assert.ok(impactFrame.contactVfx !== null && impactFrame.contactVfx.impactEffect === 'sword_cleave');
+});
+
 console.log(JSON.stringify(results, null, 2));
 const failed = results.filter((r) => !r.passed);
 if (failed.length > 0) {

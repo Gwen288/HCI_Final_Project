@@ -34,13 +34,13 @@ const MID_RAIN_DROPS = Array.from({ length: 24 }, (_, i) => {
   };
 });
 
-const FG_RAIN_DROPS = Array.from({ length: 18 }, (_, i) => {
-  const dur = 0.4 + (i % 3) * 0.05;
+const FG_RAIN_DROPS = Array.from({ length: 28 }, (_, i) => {
+  const dur = 0.42 + (i % 4) * 0.05;
   return {
-    leftPct: ((i * 23 + 7) % 104) - 2,
-    delaySec: (-((i * 0.09) % dur)).toFixed(2),
+    leftPct: ((i * 19 + 5) % 106) - 3,
+    delaySec: (-((i * 0.08) % dur)).toFixed(2),
     durSec: dur.toFixed(2),
-    lenPx: 30 + (i % 3) * 7,
+    lenPx: 28 + (i % 4) * 6,
   };
 });
 
@@ -55,8 +55,7 @@ export const RainParticles: React.FC<RainParticlesProps> = ({
   if (clamped <= 0.03) return null;
 
   if (layer === 'foreground') {
-    const activeFgCount =
-      clamped > 0.16 ? Math.max(6, Math.round(FG_RAIN_DROPS.length * clamped)) : 0;
+    const activeFgCount = Math.max(8, Math.round(FG_RAIN_DROPS.length * clamped));
 
     return (
       <>
@@ -90,11 +89,12 @@ export const RainParticles: React.FC<RainParticlesProps> = ({
 
         {activeFgCount > 0 && (
           <div
+            data-rain-layer="foreground"
             aria-hidden="true"
             className="absolute inset-[-14%] overflow-hidden pointer-events-none"
             style={{
               transform: `rotate(${(windAngleDeg + 2).toFixed(1)}deg)`,
-              opacity: Math.min(0.68, Math.max(0.28, clamped * 0.72)),
+              opacity: Math.min(0.88, Math.max(0.45, clamped * 0.9)),
             }}
           >
             {FG_RAIN_DROPS.slice(0, activeFgCount).map((d, i) => (
@@ -113,8 +113,8 @@ export const RainParticles: React.FC<RainParticlesProps> = ({
                   style={{
                     height: `${d.lenPx}px`,
                     background:
-                      'linear-gradient(to bottom, transparent 0%, rgba(224,242,254,0.68) 45%, rgba(255,255,255,0.96) 100%)',
-                    boxShadow: '0 0 3px rgba(186,230,253,0.45)',
+                      'linear-gradient(to bottom, transparent 0%, rgba(186,230,253,0.78) 40%, rgba(255,255,255,0.98) 100%)',
+                    boxShadow: '0 0 4px rgba(186,230,253,0.65)',
                   }}
                 />
               </div>

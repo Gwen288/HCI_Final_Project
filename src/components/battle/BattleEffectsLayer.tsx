@@ -17,6 +17,8 @@ interface BattleEffectsLayerProps {
   enemyX: number;
   floorBottomPct: number;
   weaponColor: string;
+  swingArcProgress?: number;
+  showSlashArc?: boolean;
 }
 
 function renderHeroImpactGraphic(
@@ -202,6 +204,8 @@ export const BattleEffectsLayer: React.FC<BattleEffectsLayerProps> = ({
   enemyX,
   floorBottomPct,
   weaponColor,
+  swingArcProgress = 0,
+  showSlashArc = false,
 }) => {
   const effectiveProjectileType: WeaponProjectileType =
     projectileType !== 'none'
@@ -391,6 +395,51 @@ export const BattleEffectsLayer: React.FC<BattleEffectsLayerProps> = ({
       )}
 
       {vfxNode}
+
+      {/* World-space sweeping sword strike arc & blade motion trail connecting hero swing to enemy */}
+      {effectiveProjectileType === 'none' &&
+        showSlashArc &&
+        attackStyle === 'sword' &&
+        swingArcProgress > 0.02 &&
+        swingArcProgress < 0.98 && (
+          <div
+            data-sword-slash-arc="active"
+            aria-hidden="true"
+            className="absolute -translate-x-1/2 -translate-y-1/2 z-40 pointer-events-none"
+            style={{
+              left: `${(heroX + 8 + (enemyX - 2)) / 2}%`,
+              bottom: `${floorBottomPct + 14}%`,
+              opacity: Math.sin(swingArcProgress * Math.PI) * 0.96,
+              transform: `translate(-50%, 0) rotate(${(-24 + swingArcProgress * 46).toFixed(1)}deg) scale(${(
+                0.85 +
+                Math.sin(swingArcProgress * Math.PI) * 0.25
+              ).toFixed(2)})`,
+            }}
+          >
+            <svg viewBox="0 0 140 120" className="w-28 h-24 sm:w-36 sm:h-28 overflow-visible">
+              <path
+                d="M16 14 Q96 20 124 94 Q80 42 12 30 Z"
+                fill={weaponColor}
+                opacity="0.72"
+              />
+              <path
+                d="M18 18 Q92 26 122 92"
+                stroke="#FFFFFF"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+                strokeDasharray="150"
+                strokeDashoffset={Math.max(0, 150 * (1 - Math.min(1, swingArcProgress * 1.35)))}
+                fill="none"
+              />
+              <circle
+                cx={18 + swingArcProgress * 102}
+                cy={18 + swingArcProgress * swingArcProgress * 72}
+                r="4"
+                fill="#FEF08A"
+              />
+            </svg>
+          </div>
+        )}
     </>
   );
 };

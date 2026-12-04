@@ -1052,8 +1052,8 @@ export function evaluateBattleFrame(
         hero.mood = 'determined';
         enemy.mood = 'focused';
         camera.scale = lerp(1.03, isHeavy ? 1.07 : 1.045, p);
-      } else if (u < 0.44) {
-        const p = easeOutCubic((u - 0.24) / 0.2);
+      } else if (u < 0.40) {
+        const p = easeOutCubic((u - 0.24) / 0.16);
         hero.weaponPoseMode = 'prep';
         hero.xPct = lerp(heroBaseX - backShift, strikeReachX, p);
         hero.stridePhase = Math.sin(p * Math.PI * 3);
@@ -1067,15 +1067,15 @@ export function evaluateBattleFrame(
         camera.scale = isHeavy ? 1.075 : 1.05;
         camera.xPct = lerp(0, -3.5, p);
 
-        if (u >= 0.36) {
+        if (u >= 0.34) {
           triggeredEvents.push({
             key: `whoosh_${activeBeat.id}`,
             type: 'whoosh',
             weight: activeBeat.weight,
           });
         }
-      } else if (u < 0.58) {
-        const rawSwing = (u - 0.44) / 0.14;
+      } else if (u < 0.60) {
+        const rawSwing = (u - 0.40) / 0.20;
         const swingP = isLight
           ? easeOutCubic(rawSwing)
           : rawSwing > 0.68
@@ -1087,6 +1087,7 @@ export function evaluateBattleFrame(
         hero.rotateDeg = lerp(8, isHeavy ? 20 : 14, swingP);
         hero.scaleX = isHeavy ? 1.05 : 1.03;
         hero.weaponAngleDelta = lerp(windupAngle, followAngle, swingP);
+        hero.thrustOffsetPx = Math.sin(swingP * Math.PI * 0.82) * (isHeavy ? 14 : 10);
         hero.swingArcProgress = clamp01(rawSwing);
         hero.mood = 'determined';
         camera.scale = isHeavy ? 1.09 : 1.06;
@@ -1098,7 +1099,7 @@ export function evaluateBattleFrame(
             type: 'impact',
             weight: activeBeat.weight,
           });
-          const hitP = clamp01((u - 0.53) / 0.05);
+          const hitP = clamp01((u - 0.53) / 0.07);
           enemy.xPct = enemyBaseX + enemyRecoilPct * hitP * 0.6;
           enemy.rotateDeg = (isHeavy ? 20 : 12) * hitP;
           enemy.scaleY = 1 - (isHeavy ? 0.14 : 0.08) * hitP;
@@ -1106,13 +1107,14 @@ export function evaluateBattleFrame(
           enemy.mood = 'pain';
         }
       } else {
-        const p = (u - 0.58) / 0.42;
+        const p = (u - 0.60) / 0.40;
         const stepBackP = easeInOutQuad(clamp01((p - 0.25) / 0.75));
         hero.weaponPoseMode = 'recover';
         hero.xPct = lerp(strikeReachX, heroBaseX, stepBackP);
         hero.stridePhase = p > 0.25 ? Math.sin(stepBackP * Math.PI * 2.5) : 0;
         hero.rotateDeg = lerp(isHeavy ? 18 : 12, 0, stepBackP);
         hero.weaponAngleDelta = lerp(followAngle, 0, stepBackP);
+        hero.thrustOffsetPx = lerp(8, 0, clamp01(p * 2.5));
         hero.mood = activeBeat.isFinisher && willWin ? 'triumphant' : 'focused';
 
         applyEnemyHitReaction(activeBeat, p, isHeavy, isLight);

@@ -266,6 +266,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             enemyX={frame.enemy.xPct}
             floorBottomPct={timeline.floorBottomPct}
             weaponColor={weapon?.cinematicColor ?? '#FBBF24'}
+            swingArcProgress={frame.hero.swingArcProgress}
+            showSlashArc={frame.hero.showSlashArc}
           />
         </div>
 

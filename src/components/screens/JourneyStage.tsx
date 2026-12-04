@@ -8,7 +8,6 @@ import {
   Lock,
   Pause,
   Play,
-  Snowflake,
   Swords,
   Unlock,
   Wind,
@@ -184,7 +183,6 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
   const [minimalStridePhase, setMinimalStridePhase] = useState<number>(0);
   const [minimalWalkCycleRad, setMinimalWalkCycleRad] = useState<number>(0);
   const [rainOverride, setRainOverride] = useState<boolean | null>(null);
-  const [snowEnabled, setSnowEnabled] = useState<boolean>(false);
   const [showTrackingGuide, setShowTrackingGuide] = useState<boolean>(false);
   const [dialogueOverlayEl, setDialogueOverlayEl] = useState<HTMLDivElement | null>(null);
 
@@ -556,27 +554,21 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
       ? Math.max(0.68, baseAtmosphere.rainIntensity)
       : 0;
   const isRainToggledOn = effectiveRainIntensity > 0.03;
-  const snowIntensity = snowEnabled ? 0.85 : 0;
   const baseTodLabel = baseAtmosphere.atmosphereLabel.split(' · ')[1] ?? 'Day';
   const baseWxLabel = baseAtmosphere.atmosphereLabel.split(' · ')[0] ?? 'Sunny';
-  const effectiveWxLabel =
-    isRainToggledOn && snowEnabled
-      ? 'Rain & Snow'
-      : snowEnabled
-      ? 'Snowing'
-      : isRainToggledOn
-      ? effectiveRainIntensity >= 0.68
-        ? 'Heavy Rain'
-        : effectiveRainIntensity >= 0.34
-        ? 'Rain'
-        : 'Light Rain'
-      : rainOverride === false
-      ? baseAtmosphere.overcastRatio >= 0.65
-        ? 'Overcast'
-        : baseAtmosphere.cloudDensity >= 0.42
-        ? 'Cloudy'
-        : 'Clear'
-      : baseWxLabel;
+  const effectiveWxLabel = isRainToggledOn
+    ? effectiveRainIntensity >= 0.68
+      ? 'Heavy Rain'
+      : effectiveRainIntensity >= 0.34
+      ? 'Rain'
+      : 'Light Rain'
+    : rainOverride === false
+    ? baseAtmosphere.overcastRatio >= 0.65
+      ? 'Overcast'
+      : baseAtmosphere.cloudDensity >= 0.42
+      ? 'Cloudy'
+      : 'Clear'
+    : baseWxLabel;
   const atmosphere = {
     ...baseAtmosphere,
     rainIntensity: effectiveRainIntensity,
@@ -965,20 +957,6 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
               <span>Rain</span>
             </button>
             <button
-              type="button"
-              onClick={() => setSnowEnabled((v) => !v)}
-              aria-pressed={snowEnabled}
-              aria-label="Toggle snow particles"
-              className={`min-h-[40px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                snowEnabled
-                  ? 'bg-indigo-600/85 hover:bg-indigo-600 border-indigo-200/55 text-white'
-                  : 'bg-white/10 hover:bg-white/20 border-transparent text-[#F4EFE4]'
-              }`}
-            >
-              <Snowflake className="w-3.5 h-3.5" />
-              <span>Snow</span>
-            </button>
-            <button
               onClick={onToggleMinimalMode}
               className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#F4EFE4] cursor-pointer whitespace-nowrap"
             >
@@ -1004,7 +982,6 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
           invisible={charId === 'kaelen' && abilityActive}
           isOutOfStamina={isOutOfStamina}
           atmosphere={atmosphere}
-          snowIntensity={snowIntensity}
           heightClassName="flex-1 min-h-[240px] rounded-xl border border-[#E7DEC8]/15"
         />
 
@@ -1120,7 +1097,6 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
         isOutOfStamina={isOutOfStamina}
         showUpcomingPreview={showUpcomingPreview}
         atmosphere={atmosphere}
-        snowIntensity={snowIntensity}
         heightClassName="flex-1 min-h-[340px] sm:min-h-[420px] lg:min-h-[450px]"
       >
         {/* Top Atmospheric Scrim & Floating RPG HUD */}
@@ -1239,20 +1215,6 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
                 >
                   <CloudRain className="w-3.5 h-3.5" />
                   <span>Rain</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSnowEnabled((v) => !v)}
-                  aria-pressed={snowEnabled}
-                  aria-label="Toggle snow particle effect"
-                  className={`min-h-[36px] px-2.5 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                    snowEnabled
-                      ? 'bg-indigo-600/85 hover:bg-indigo-600 border-indigo-200/55 text-white shadow-sm'
-                      : 'bg-[#101815]/75 hover:bg-[#101815]/95 border-[#E7DEC8]/20 text-[#E7DEC8]'
-                  }`}
-                >
-                  <Snowflake className="w-3.5 h-3.5" />
-                  <span>Snow</span>
                 </button>
                 {state.scene === 'JOURNEY' && (
                   <button

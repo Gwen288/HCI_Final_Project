@@ -1,15 +1,12 @@
 import React from 'react';
 import { AtmosphereFrame } from '../../systems/weatherSystem';
 import { RainParticles } from './RainParticles';
-import { SnowParticles } from './SnowParticles';
 
 interface WeatherAtmosphereLayerProps {
   atmosphere: AtmosphereFrame;
   /** Optional world coordinates for hero warm lantern rim glow at night */
   heroX?: number;
   heroBottom?: number;
-  /** Optional snow particle intensity 0..1 toggled dynamically in JourneyStage */
-  snowIntensity?: number;
 }
 
 const STAR_NODES = [
@@ -80,7 +77,6 @@ export const WeatherAtmosphereLayer: React.FC<WeatherAtmosphereLayerProps> = ({
   atmosphere,
   heroX,
   heroBottom,
-  snowIntensity = 0,
 }) => {
   const {
     locationIndex,
@@ -103,8 +99,7 @@ export const WeatherAtmosphereLayer: React.FC<WeatherAtmosphereLayerProps> = ({
   } = atmosphere;
 
   const isRainActive = rainIntensity > 0.03;
-  const isSnowActive = snowIntensity > 0.03;
-  const activeFgRain = rainIntensity > 0.2;
+  const activeFgRain = rainIntensity > 0.03;
 
   const activeWindCount =
     windGustIntensity > 0.36 ? Math.max(2, Math.round(WIND_STREAKS.length * windGustIntensity)) : 0;
@@ -316,21 +311,11 @@ export const WeatherAtmosphereLayer: React.FC<WeatherAtmosphereLayerProps> = ({
             rainColor={profile.rainColor}
           />
         )}
-
-        {/* Background Snowflakes */}
-        {isSnowActive && (
-          <SnowParticles
-            intensity={snowIntensity}
-            windAngleDeg={windAngleDeg}
-            layer="background"
-          />
-        )}
       </div>
 
-      {/* 2. Foreground Fireflies, Wind Currents, Drifting Leaves, Rain & Snow */}
+      {/* 2. Foreground Fireflies, Wind Currents, Drifting Leaves & Rain */}
       {(fireflyOpacity > 0.04 ||
         activeFgRain ||
-        isSnowActive ||
         activeWindCount > 0 ||
         (locationIndex === 0 && rainIntensity > 0.2)) && (
         <div
@@ -417,15 +402,6 @@ export const WeatherAtmosphereLayer: React.FC<WeatherAtmosphereLayerProps> = ({
               layer="foreground"
               rainColor={profile.rainColor}
               showCanopyDrips={locationIndex === 0}
-            />
-          )}
-
-          {/* Foreground Soft Bokeh Snowflakes */}
-          {isSnowActive && (
-            <SnowParticles
-              intensity={snowIntensity}
-              windAngleDeg={windAngleDeg}
-              layer="foreground"
             />
           )}
         </div>

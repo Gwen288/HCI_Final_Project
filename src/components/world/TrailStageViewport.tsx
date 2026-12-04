@@ -42,7 +42,6 @@ import {
 } from '../art/WorldArt';
 import { InteractiveObstacleActor } from './InteractiveObstacleActor';
 import { RainParticles } from './RainParticles';
-import { SnowParticles } from './SnowParticles';
 import { WeatherAtmosphereLayer } from './WeatherAtmosphereLayer';
 
 export interface TrailDustPuff {
@@ -87,7 +86,6 @@ interface TrailStageViewportProps {
   isOutOfStamina?: boolean;
   showUpcomingPreview?: boolean;
   atmosphere?: AtmosphereFrame | null;
-  snowIntensity?: number;
   heightClassName?: string;
   children?: React.ReactNode;
 }
@@ -193,7 +191,6 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
   isOutOfStamina = false,
   showUpcomingPreview = false,
   atmosphere = null,
-  snowIntensity = 0,
   heightClassName = 'h-60 sm:h-72',
   children,
 }) => {
@@ -767,7 +764,6 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
             atmosphere={atmosphere}
             heroX={heroCurX}
             heroBottom={heroCurBottom}
-            snowIntensity={snowIntensity}
           />
         )}
 
@@ -1137,28 +1133,19 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
         </div>
       </div>
 
-      {/* Screen-Space Falling Rain & Snow Curtain (consistent drop coverage across mobile & desktop) */}
-      {((atmosphere && atmosphere.rainIntensity > 0.03) || snowIntensity > 0.03) && (
+      {/* Screen-Space Falling Rain Curtain (consistent drop coverage across mobile & desktop) */}
+      {atmosphere && atmosphere.rainIntensity > 0.03 && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-26 pointer-events-none overflow-hidden"
+          className="absolute inset-0 z-[26] pointer-events-none overflow-hidden"
         >
-          {atmosphere && atmosphere.rainIntensity > 0.03 && (
-            <RainParticles
-              intensity={atmosphere.rainIntensity}
-              windAngleDeg={atmosphere.windAngleDeg}
-              layer="foreground"
-              rainColor={atmosphere.profile.rainColor}
-              showCanopyDrips={locationIndex === 0}
-            />
-          )}
-          {snowIntensity > 0.03 && (
-            <SnowParticles
-              intensity={snowIntensity}
-              windAngleDeg={atmosphere?.windAngleDeg ?? 6}
-              layer="foreground"
-            />
-          )}
+          <RainParticles
+            intensity={atmosphere.rainIntensity}
+            windAngleDeg={atmosphere.windAngleDeg}
+            layer="foreground"
+            rainColor={atmosphere.profile.rainColor}
+            showCanopyDrips={locationIndex === 0}
+          />
         </div>
       )}
 
