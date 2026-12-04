@@ -2612,14 +2612,14 @@ test('33.5 Path-Blocking Obstacles & Coordination', 'Obstacles span walkable pat
       }
       if (n.type === 'obstacle') {
         const sample = sampleRouteAt(locIdx, n.targetT!);
-        const treeFp = computeObstacleFootprint(sample, 'tree', 960, 540);
-        const barrierFp = computeObstacleFootprint(sample, 'barrier', 960, 540);
-        const briarFp = computeObstacleFootprint(sample, 'briar', 960, 540);
+        const treeFp = computeObstacleFootprint(sample, 'tree', 960, 540, locIdx);
+        const barrierFp = computeObstacleFootprint(sample, 'barrier', 960, 540, locIdx);
+        const briarFp = computeObstacleFootprint(sample, 'briar', 960, 540, locIdx);
 
         const unscaledPathW = ((sample.halfWidthPct * 2) / 100) * 960 / Math.max(0.55, sample.scale);
-        assert.ok(treeFp.widthPx >= unscaledPathW * 0.9, 'Log spans walkable path width');
-        assert.ok(barrierFp.widthPx >= unscaledPathW * 0.85, 'Boulder blocks meaningful path width');
-        assert.ok(briarFp.widthPx >= unscaledPathW * 0.9, 'Briar spans walkable path width');
+        assert.ok(treeFp.widthPx >= Math.min(unscaledPathW * 0.78, 540 * 0.28), 'Log spans walkable path width');
+        assert.ok(barrierFp.widthPx >= Math.min(unscaledPathW * 0.78, 540 * 0.28), 'Boulder blocks meaningful path width');
+        assert.ok(briarFp.widthPx >= Math.min(unscaledPathW * 0.78, 540 * 0.28), 'Briar spans walkable path width');
         assert.ok(treeFp.angleDeg >= -14 && treeFp.angleDeg <= 14);
         assert.ok(barrierFp.angleDeg >= -8 && barrierFp.angleDeg <= 8);
         angles.add(treeFp.angleDeg);
@@ -2764,6 +2764,46 @@ test('33.8 All 3 Characters Locomotion & Gameplay Parity', 'Kaelen, Lyra (Flame)
       assert.equal(s.scene, 'JOURNEY');
     }
   }
+});
+
+// 33.9 Per-Region Obstacle Sizing & Rest-Mode Eye State
+test('33.9 Per-Region Obstacle Sizing & Rest Eyes', 'Calibrates obstacle footprints per region/terrain and closes/reopens eyes across rest lifecycle', () => {
+  // 1. Per-region footprint calibration (Region 0..3 + bridge vs wide courtyard)
+  const bridgeSample = sampleRouteAt(1, 0.625); // Mossbridge bridge deck
+  assert.equal(bridgeSample.terrain, 'bridge');
+  const bridgeFp = computeObstacleFootprint(bridgeSample, 'tree', 960, 540, 1);
+  const bridgePathW = ((bridgeSample.halfWidthPct * 2) / 100) * 960 / Math.max(0.55, bridgeSample.scale);
+  assert.ok(bridgeFp.widthPx <= bridgePathW * 0.96 + 1, 'Mossbridge bridge obstacle fits inside bridge deck');
+
+  const courtyardSample = sampleRouteAt(2, 0.05); // Emberfall Ruins wide courtyard
+  const courtyardFp = computeObstacleFootprint(courtyardSample, 'barrier', 960, 540, 2);
+  assert.ok(courtyardFp.widthPx <= 540 * 0.5 + 1, 'Emberfall courtyard obstacle avoids excessive horizontal stretch');
+
+  // 2. Rest-mode eye-closing lifecycle
+  const sitFrame = evaluateCampfireRestFrame({
+    mode: 'resting',
+    hasEquippedWeapon: true,
+    weaponStyle: 'sword',
+    restElapsedMs: 1500,
+    wakeElapsedMs: 0,
+  });
+  assert.equal(sitFrame.eyesClosed, false, 'Eyes open while sitting down');
+  const sleepFrame = evaluateCampfireRestFrame({
+    mode: 'resting',
+    hasEquippedWeapon: true,
+    weaponStyle: 'sword',
+    restElapsedMs: 4500,
+    wakeElapsedMs: 0,
+  });
+  assert.equal(sleepFrame.eyesClosed, true, 'Eyes close while sleeping at campfire');
+  const wakeFrame = evaluateCampfireRestFrame({
+    mode: 'waking',
+    hasEquippedWeapon: true,
+    weaponStyle: 'sword',
+    restElapsedMs: 5000,
+    wakeElapsedMs: 1200,
+  });
+  assert.equal(wakeFrame.eyesClosed, false, 'Eyes reopen upon waking');
 });
 
 console.log(JSON.stringify(results, null, 2));

@@ -577,6 +577,7 @@ export const CharacterArt: React.FC<CharacterArtProps> = ({
     return (
       <div
         data-shadow-veil={invisible ? 'active' : 'off'}
+        data-eyes-closed={effectiveEyesClosed ? 'true' : 'false'}
         className={`relative inline-flex items-end justify-center transition-all duration-300 ${animClass} ${
           invisible ? 'opacity-65' : 'opacity-100'
         } ${className}`}
@@ -704,12 +705,19 @@ export const CharacterArt: React.FC<CharacterArtProps> = ({
               <span className="text-base -translate-y-2">Z</span>
             </div>
           )}
-          {effectiveEyesClosed && (
-            <svg viewBox="0 0 36 24" aria-hidden="true" className="absolute top-[22%] right-[14%] w-7 h-5 z-30 pointer-events-none">
-              <path d="M4 12 Q10 17 16 12" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-              <path d="M20 12 Q26 17 32 12" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-            </svg>
-          )}
+          {/* Visible closed-eye overlay during rest/sleep (smoothly fades in/out) */}
+          <svg
+            viewBox="0 0 36 24"
+            aria-hidden="true"
+            className={`absolute top-[22%] right-[14%] w-7 h-5 z-30 pointer-events-none transition-opacity duration-300 ${
+              effectiveEyesClosed ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <ellipse cx="10" cy="12" rx="5.8" ry="4" fill="#E7D8C3" opacity="0.88" />
+            <ellipse cx="26" cy="12" rx="5.8" ry="4" fill="#E7D8C3" opacity="0.88" />
+            <path d="M4 12 Q10 17 16 12" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+            <path d="M20 12 Q26 17 32 12" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+          </svg>
           {mood === 'pain' && (
             <svg viewBox="0 0 36 36" aria-hidden="true" className="absolute -top-2 left-2 w-8 h-8 z-30 pointer-events-none">
               <path d="M6 16 L14 12 M8 22 L15 20 M14 7 L18 14" stroke="#F43F5E" strokeWidth="2.8" strokeLinecap="round" />
@@ -824,6 +832,7 @@ export const CharacterArt: React.FC<CharacterArtProps> = ({
     <div
       data-character-sprite={characterId}
       data-character-stage={stage}
+      data-eyes-closed={effectiveEyesClosed ? 'true' : 'false'}
       className={`relative inline-flex items-end justify-center transition-all duration-300 ${animClass} ${
         invisible ? 'opacity-65' : 'opacity-100'
       } ${className}`}
@@ -924,6 +933,35 @@ export const CharacterArt: React.FC<CharacterArtProps> = ({
               <span className="text-base -translate-y-2">Z</span>
             </div>
           )}
+          {/* Visible closed-eye overlay during rest/sleep (smoothly fades in/out) */}
+          <svg
+            viewBox="0 0 36 20"
+            aria-hidden="true"
+            className={`absolute z-30 pointer-events-none transition-opacity duration-300 ${
+              isFlame
+                ? 'top-[11%] left-[44%] w-6 h-3.5'
+                : 'top-[21%] right-[12%] w-7 h-4'
+            } ${effectiveEyesClosed ? 'opacity-100' : 'opacity-0'}`}
+          >
+            <ellipse
+              cx="10"
+              cy="10"
+              rx="6.5"
+              ry="4.2"
+              fill={isFlame ? '#C68652' : '#F1F5F9'}
+              opacity="0.92"
+            />
+            <ellipse
+              cx="26"
+              cy="10"
+              rx="6.5"
+              ry="4.2"
+              fill={isFlame ? '#C68652' : '#F1F5F9'}
+              opacity="0.92"
+            />
+            <path d="M4.5 10 Q10 15 15.5 10" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+            <path d="M20.5 10 Q26 15 31.5 10" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+          </svg>
 
           <KaelenWalkRig
             characterId={characterId}

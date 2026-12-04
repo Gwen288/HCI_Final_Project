@@ -600,7 +600,8 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
     aheadSample,
     currentObstacleVisual,
     cam.worldWidthPx,
-    cam.worldHeightPx
+    cam.worldHeightPx,
+    locationIndex
   );
   const coverBoxW = Math.round(cam.worldHeightPx * 0.30);
   const coverBoxH = Math.round(cam.worldHeightPx * 0.22);
@@ -828,7 +829,8 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
             behindRaw,
             clearedObstacleBehind.visualType,
             cam.worldWidthPx,
-            cam.worldHeightPx
+            cam.worldHeightPx,
+            locationIndex
           );
           return (
           <div

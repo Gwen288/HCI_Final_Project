@@ -987,45 +987,63 @@ export interface ObstacleFootprint {
   spansPathRatio: number;
 }
 
+interface RegionObstacleProfile {
+  widthScale: number;
+  heightScale: number;
+  minWidthRatio: number;
+  maxWidthRatio: number;
+}
+
+const REGION_OBSTACLE_PROFILES: Record<0 | 1 | 2 | 3, RegionObstacleProfile> = {
+  // Region 0 (Whispering Wilds): reference baseline proportions
+  0: { widthScale: 1.0, heightScale: 1.0, minWidthRatio: 0.35, maxWidthRatio: 0.56 },
+  // Region 1 (Mossbridge): tighter bridge & stair clearance so obstacles stay inside railings
+  1: { widthScale: 0.9, heightScale: 0.96, minWidthRatio: 0.28, maxWidthRatio: 0.48 },
+  // Region 2 (Emberfall Ruins): cap wide courtyard stretch while keeping ruined boulders imposing
+  2: { widthScale: 0.88, heightScale: 1.04, minWidthRatio: 0.32, maxWidthRatio: 0.5 },
+  // Region 3 (Moonveil Highlands): balanced for narrow mountain passes and crystal stairs
+  3: { widthScale: 0.92, heightScale: 0.98, minWidthRatio: 0.29, maxWidthRatio: 0.48 },
+};
+
 /**
- * Computes path-blocking obstacle dimensions and local spline orientation so logs,
- * briars, and boulders span and block the actual walkable path width and align
- * naturally with slopes, curves, ramps, and bridge decks.
+ * Computes path-blocking obstacle dimensions and local spline orientation calibrated
+ * per region so logs, briars, and boulders fit each environment's pattern art,
+ * span the walkable path without overhanging narrow bridges/ledges, and align with slopes.
  */
 export function computeObstacleFootprint(
   sample: Pick<TrailSample, 'halfWidthPct' | 'scale' | 'terrain' | 'tangentDx' | 'tangentDy' | 'slopeTiltDeg'>,
   visualType: 'tree' | 'briar' | 'barrier' | 'hole' | 'gap',
   worldWidthPx: number,
-  worldHeightPx: number
+  worldHeightPx: number,
+  locationIndex: 0 | 1 | 2 | 3 = 0
 ): ObstacleFootprint {
+  const profile = REGION_OBSTACLE_PROFILES[locationIndex];
   const pathWidthPx = ((sample.halfWidthPct * 2) / 100) * worldWidthPx;
   const unscaledPathW = pathWidthPx / Math.max(0.55, sample.scale);
   const isBridge = sample.terrain === 'bridge';
 
-  const spanRatio =
+  const baseSpanRatio =
     visualType === 'tree'
       ? isBridge
-        ? 0.96
-        : 1.14
+        ? 0.92
+        : 1.12
       : visualType === 'briar'
       ? isBridge
-        ? 0.94
-        : 1.06
+        ? 0.9
+        : 1.04
       : isBridge
-      ? 0.88
+      ? 0.86
       : 0.92;
 
-  const minWidthPx =
-    visualType === 'tree'
-      ? worldHeightPx * 0.36
-      : visualType === 'briar'
-      ? worldHeightPx * 0.34
-      : worldHeightPx * 0.33;
+  const spanRatio = baseSpanRatio * profile.widthScale;
+  const minWidthPx = isBridge ? unscaledPathW * 0.78 : worldHeightPx * profile.minWidthRatio;
+  const maxWidthPx = isBridge ? unscaledPathW * 0.96 : worldHeightPx * profile.maxWidthRatio;
 
-  const widthPx = Math.round(Math.max(minWidthPx, unscaledPathW * spanRatio));
-  const heightPx = Math.round(
-    worldHeightPx * (visualType === 'tree' ? 0.23 : visualType === 'briar' ? 0.24 : 0.26)
-  );
+  const rawWidthPx = Math.max(minWidthPx, unscaledPathW * spanRatio);
+  const widthPx = Math.round(Math.min(maxWidthPx, rawWidthPx));
+  const baseHeightFactor =
+    visualType === 'tree' ? 0.23 : visualType === 'briar' ? 0.24 : 0.26;
+  const heightPx = Math.round(worldHeightPx * baseHeightFactor * profile.heightScale);
 
   const safeDx = Math.abs(sample.tangentDx) < 0.08 ? (sample.tangentDx < 0 ? -0.08 : 0.08) : sample.tangentDx;
   const pathAngleDeg = Math.atan2(-sample.tangentDy, safeDx) * (180 / Math.PI);
