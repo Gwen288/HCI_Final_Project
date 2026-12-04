@@ -739,6 +739,52 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
           style={{ opacity: crossfadeActive ? 0.08 : 1 }}
         />
 
+        {/* Level 2 Crystal Hollow: Natural Flagstone Causeway Extension across shallow stream edge */}
+        {locationIndex === 1 && activeSection.sectionIndex <= 1 && (
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            data-path-extension="level2_cavern_causeway"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+            style={{ zIndex: 4 }}
+          >
+            <defs>
+              <linearGradient id="cavernStoneTop" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stopColor="#3B3654" stopOpacity="0.96" />
+                <stop offset="60%" stopColor="#4A4568" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#35314C" stopOpacity="0.92" />
+              </linearGradient>
+              <linearGradient id="cavernStoneEdge" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.35" />
+                <stop offset="50%" stopColor="#A855F7" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#1E1B2E" stopOpacity="0.85" />
+              </linearGradient>
+            </defs>
+            {/* Under-shadow in water */}
+            <path
+              d="M60.2 80.5 L69.2 80.5 L66.6 69.2 L58.8 69.2 Z"
+              fill="#0F0D1D"
+              opacity="0.55"
+            />
+            {/* Causeway stone slab deck blending from right bank (64.8, 20.5) to (63.2, 30.8) */}
+            <path
+              d="M60.4 79.6 C60.2 76.2, 59.4 72.5, 59.0 69.0 L66.4 69.0 C67.0 72.4, 68.0 76.0, 69.4 79.6 Z"
+              fill="url(#cavernStoneTop)"
+              stroke="url(#cavernStoneEdge)"
+              strokeWidth="0.35"
+            />
+            {/* Flagstone joints & moss bevels */}
+            <path
+              d="M59.5 71.5 L66.7 71.5 M59.9 74.4 L67.6 74.4 M60.2 77.2 L68.5 77.2 M63.0 71.5 L63.5 74.4 M62.2 74.4 L62.8 77.2"
+              stroke="#1E1B2E"
+              strokeWidth="0.28"
+              opacity="0.7"
+              fill="none"
+            />
+          </svg>
+        )}
+
         {/* Midground drifting atmospheric particles/light shafts (subtle parallax separation) */}
         {(!atmosphere || atmosphere.rainIntensity < 0.35) && (
           <svg
