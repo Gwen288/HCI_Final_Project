@@ -41,9 +41,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const charId = state.selectedCharacterId ?? 'kaelen';
   const charDef = CHARACTERS[charId];
   const loc = LOCATIONS[state.currentLocationIndex];
+  const locProg = state.locationProgress[state.currentLocationIndex];
   const activeSection = getSectionForNodeCursor(
     state.currentLocationIndex,
-    state.locationProgress[state.currentLocationIndex].nodeCursor
+    locProg.nodeCursor,
+    locProg.nodes.length || 8,
+    locProg.nodes
   );
   const enemySlot = state.activeEncounterEnemySlot ?? 1;
   const enemy = getActiveEncounterEnemy(state) ?? loc.enemies[enemySlot - 1];

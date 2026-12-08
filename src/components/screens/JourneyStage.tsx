@@ -179,6 +179,8 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
     visualType: import('../../types/game').ObstacleDef['visualType'];
     obstacleId?: string;
   } | null>(null);
+  const [jumpedObstacleNodes, setJumpedObstacleNodes] = useState<number[]>([]);
+  const [brokenObstacleNodes, setBrokenObstacleNodes] = useState<number[]>([]);
   const [dustPuffs, setDustPuffs] = useState<TrailDustPuff[]>([]);
   const [minimalStridePhase, setMinimalStridePhase] = useState<number>(0);
   const [minimalWalkCycleRad, setMinimalWalkCycleRad] = useState<number>(0);
@@ -245,6 +247,10 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
     prevPersistentPathTRef.current = persistentPathT;
     prevSceneRef.current = state.scene;
 
+    if (locationChanged) {
+      setJumpedObstacleNodes([]);
+      setBrokenObstacleNodes([]);
+    }
     if (state.scene !== 'JOURNEY') {
       setClearedObstacleBehind(null);
     }
@@ -653,6 +659,8 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
     return () => cancelAnimationFrame(frameId);
   }, [state.scene, campfireMode]);
 
+  const hasEnoughStaminaForLeg = state.currentStamina >= staminaCost;
+
   // Continuous Automatic Journey Walk Driver (runs when journeyAutoState === 'active')
   useEffect(() => {
     if (
@@ -668,7 +676,7 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
       return;
     }
 
-    if (state.currentStamina < staminaCost) {
+    if (!hasEnoughStaminaForLeg) {
       onAdvanceTrailRef.current();
       return;
     }
@@ -710,9 +718,14 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
       const u = computeUniformCruiseFraction(raw);
       const currentT = mapArcFractionToPathT(lut, u);
       const pt = sampleRouteAt(state.currentLocationIndex, currentT);
+      const prevPt = sampleRouteAt(state.currentLocationIndex, Math.max(startT, currentT - 0.014));
+      const nextPt = sampleRouteAt(state.currentLocationIndex, Math.min(endT, currentT + 0.014));
       const dirSign = Math.sign(pt.tangentDx);
+      const anglePrev = Math.atan2(prevPt.tangentDy, prevPt.tangentDx);
+      const angleNext = Math.atan2(nextPt.tangentDy, nextPt.tangentDx);
+      const angleDelta = Math.abs(Math.atan2(Math.sin(angleNext - anglePrev), Math.cos(angleNext - anglePrev)));
 
-      if (dirSign !== initialDir || Math.abs(pt.tangentDx) > 0.7) {
+      if (dirSign !== initialDir || angleDelta > 0.16) {
         setMovementState('turning');
       } else {
         setMovementState('walking');
@@ -768,8 +781,7 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
     state.currentLocationIndex,
     locProg.nodeCursor,
     persistentPathT,
-    state.currentStamina,
-    staminaCost,
+    hasEnoughStaminaForLeg,
     state.speed,
     activeChestOpening,
   ]);
@@ -845,6 +857,13 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
             visualType: obs.visualType,
             obstacleId: obs.id,
           });
+          setJumpedObstacleNodes((prev) =>
+            prev.includes(locProg.nodeCursor) ? prev : [...prev, locProg.nodeCursor]
+          );
+        } else {
+          setBrokenObstacleNodes((prev) =>
+            prev.includes(locProg.nodeCursor) ? prev : [...prev, locProg.nodeCursor]
+          );
         }
         onClearObstacleRef.current();
       }
@@ -979,6 +998,9 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
           pace={pace}
           nodeCursor={locProg.nodeCursor}
           nodes={locProg.nodes}
+          runSeed={state.runSeed}
+          jumpedObstacleNodes={jumpedObstacleNodes}
+          brokenObstacleNodes={brokenObstacleNodes}
           invisible={charId === 'kaelen' && abilityActive}
           isOutOfStamina={isOutOfStamina}
           atmosphere={atmosphere}
@@ -1081,6 +1103,9 @@ export const JourneyStage: React.FC<JourneyStageProps> = ({
         pace={pace}
         nodeCursor={locProg.nodeCursor}
         nodes={locProg.nodes}
+        runSeed={state.runSeed}
+        jumpedObstacleNodes={jumpedObstacleNodes}
+        brokenObstacleNodes={brokenObstacleNodes}
         invisible={charId === 'kaelen' && abilityActive}
         activeObstacleVisual={activeObstacleVisual}
         obstacleChoreo={obstacleChoreo}

@@ -105,85 +105,97 @@ export interface ObstacleInteractionPose {
 }
 
 const REGION_0_ENTRANCE_ART =
-  '/assets/aistudio/Enchanted_Forest_Crystal_Path-1_696edf27.png';
+  '/src/assets/images/wilds_entrance_redesign.jpg';
 const REGION_0_BRIDGE_ART =
-  '/src/assets/images/wilds_stream_bridge_1795864479075.jpg';
+  '/src/assets/images/wilds_stream_bridge_redesign.jpg';
 const REGION_0_CLEARING_ART =
-  '/src/assets/images/wilds_clearing_shrine_1795864479701.jpg';
+  '/src/assets/images/wilds_clearing_shrine_redesign.jpg';
 
 const REGION_1_ENTRANCE_ART =
-  '/assets/aistudio/Crystal_Hollow__Glowing_Cavern_Stream-2_533242c9.png';
+  '/src/assets/images/crystal_hollow_path_redesign.jpg';
 const REGION_1_BRIDGE_ART =
-  '/src/assets/images/cavern_stone_bridge_ruins_1795864480796.jpg';
+  '/src/assets/images/crystal_bridge_sanctuary_redesign.jpg';
 
 const REGION_2_ENTRANCE_ART =
-  '/assets/aistudio/Sunset_Ruins_with_Crystal_Shards-3_539ee674.png';
+  '/src/assets/images/ruins_entrance_redesign.jpg';
 const REGION_2_COURTYARD_ART =
-  '/src/assets/images/ruins_courtyard_archway_1795864480835.jpg';
+  '/src/assets/images/ruins_courtyard_redesign.jpg';
+const REGION_2_ARCHWAY_ART =
+  '/src/assets/images/ruins_sanctuary_arch_redesign.jpg';
 
 const REGION_3_ENTRANCE_ART =
-  '/assets/aistudio/Celestial_Ruins_Above_the_Clouds-4_0f92e606.png';
+  '/src/assets/images/highlands_ridge_descent_redesign.jpg';
 const REGION_3_PASS_ART =
-  '/src/assets/images/highlands_grassy_pass_1795864482219.jpg';
+  '/src/assets/images/highlands_waterfall_pass_redesign.jpg';
 const REGION_3_SANCTUARY_ART =
-  '/src/assets/images/highlands_crown_sanctuary_1795864482758.jpg';
+  '/src/assets/images/highlands_waterfall_viewpoint_redesign.jpg';
 
 const REGION_0_BRIDGE_WAYPOINTS: TrailRoutePoint[] = [
-  { xPct: 41.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 6.5, terrain: 'trail' },
-  { xPct: 41.2, bottomPct: 11.0, scale: 0.92, halfWidthPct: 5.8, terrain: 'trail' },
-  { xPct: 42.0, bottomPct: 18.5, scale: 0.85, halfWidthPct: 4.8, terrain: 'trail' },
-  { xPct: 46.5, bottomPct: 25.5, scale: 0.79, halfWidthPct: 3.4, terrain: 'bridge' },
-  { xPct: 56.0, bottomPct: 29.2, scale: 0.75, halfWidthPct: 3.4, terrain: 'bridge' },
-  { xPct: 66.5, bottomPct: 31.8, scale: 0.7, halfWidthPct: 3.4, terrain: 'bridge' },
-  { xPct: 72.2, bottomPct: 36.0, scale: 0.64, halfWidthPct: 3.2, terrain: 'trail' },
-  { xPct: 75.0, bottomPct: 42.0, scale: 0.58, halfWidthPct: 2.8, terrain: 'trail' },
+  { xPct: 24.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 8.5, terrain: 'trail' },
+  { xPct: 33.0, bottomPct: 10.0, scale: 0.93, halfWidthPct: 7.8, terrain: 'trail' },
+  { xPct: 42.5, bottomPct: 16.5, scale: 0.87, halfWidthPct: 7.0, terrain: 'trail' },
+  { xPct: 48.0, bottomPct: 22.5, scale: 0.81, halfWidthPct: 5.5, terrain: 'trail' },
+  { xPct: 50.5, bottomPct: 26.8, scale: 0.77, halfWidthPct: 3.8, terrain: 'bridge' },
+  { xPct: 57.5, bottomPct: 32.5, scale: 0.73, halfWidthPct: 3.6, terrain: 'bridge' },
+  { xPct: 64.5, bottomPct: 37.5, scale: 0.69, halfWidthPct: 3.4, terrain: 'bridge' },
+  { xPct: 71.5, bottomPct: 41.5, scale: 0.65, halfWidthPct: 3.6, terrain: 'bridge' },
+  { xPct: 75.0, bottomPct: 44.5, scale: 0.62, halfWidthPct: 4.0, terrain: 'trail' },
+  { xPct: 75.5, bottomPct: 48.0, scale: 0.59, halfWidthPct: 3.8, terrain: 'trail' },
+  { xPct: 79.5, bottomPct: 54.0, scale: 0.57, halfWidthPct: 3.4, terrain: 'trail' },
+  { xPct: 83.0, bottomPct: 59.5, scale: 0.55, halfWidthPct: 3.0, terrain: 'trail' },
 ];
 
 const REGION_1_ENTRANCE_WAYPOINTS: TrailRoutePoint[] = [
-  { xPct: 50.0, bottomPct: 4.0, scale: 1.0, halfWidthPct: 7.4, terrain: 'ledge' },
-  { xPct: 59.5, bottomPct: 10.0, scale: 0.92, halfWidthPct: 6.6, terrain: 'ledge' },
-  { xPct: 64.5, bottomPct: 15.5, scale: 0.84, halfWidthPct: 5.6, terrain: 'ledge' },
-  { xPct: 64.8, bottomPct: 20.5, scale: 0.76, halfWidthPct: 4.6, terrain: 'ledge' },
-  // Natural cavern stone causeway extension keeping hero on the right stone shore clear of stream & crystal wall
-  { xPct: 63.4, bottomPct: 24.6, scale: 0.69, halfWidthPct: 3.8, terrain: 'bridge' },
-  { xPct: 62.8, bottomPct: 28.0, scale: 0.63, halfWidthPct: 3.4, terrain: 'bridge' },
-  { xPct: 63.2, bottomPct: 30.8, scale: 0.58, halfWidthPct: 3.2, terrain: 'ledge' },
+  { xPct: 48.5, bottomPct: 4.0, scale: 1.0, halfWidthPct: 9.5, terrain: 'ledge' },
+  { xPct: 50.0, bottomPct: 12.0, scale: 0.92, halfWidthPct: 8.5, terrain: 'ledge' },
+  { xPct: 51.8, bottomPct: 20.0, scale: 0.84, halfWidthPct: 7.4, terrain: 'ledge' },
+  { xPct: 54.0, bottomPct: 28.0, scale: 0.77, halfWidthPct: 6.4, terrain: 'ledge' },
+  { xPct: 56.0, bottomPct: 35.0, scale: 0.71, halfWidthPct: 5.4, terrain: 'ledge' },
+  { xPct: 58.5, bottomPct: 42.0, scale: 0.65, halfWidthPct: 4.4, terrain: 'ledge' },
+  { xPct: 61.4, bottomPct: 48.0, scale: 0.6, halfWidthPct: 3.6, terrain: 'ledge' },
+  { xPct: 64.2, bottomPct: 53.0, scale: 0.56, halfWidthPct: 3.1, terrain: 'ledge' },
+  { xPct: 66.2, bottomPct: 56.5, scale: 0.54, halfWidthPct: 2.8, terrain: 'ledge' },
 ];
 
 const REGION_1_BRIDGE_WAYPOINTS: TrailRoutePoint[] = [
-  { xPct: 10.0, bottomPct: 7.8, scale: 1.0, halfWidthPct: 6.8, terrain: 'ledge' },
-  { xPct: 19.5, bottomPct: 15.2, scale: 0.92, halfWidthPct: 5.8, terrain: 'ledge' },
-  { xPct: 28.5, bottomPct: 24.2, scale: 0.84, halfWidthPct: 4.6, terrain: 'ledge' },
-  { xPct: 34.8, bottomPct: 34.0, scale: 0.78, halfWidthPct: 3.8, terrain: 'stairs' },
-  { xPct: 41.0, bottomPct: 41.5, scale: 0.73, halfWidthPct: 3.2, terrain: 'bridge' },
-  { xPct: 49.0, bottomPct: 46.0, scale: 0.69, halfWidthPct: 3.0, terrain: 'bridge' },
-  { xPct: 57.5, bottomPct: 47.6, scale: 0.66, halfWidthPct: 3.0, terrain: 'bridge' },
-  { xPct: 65.5, bottomPct: 46.8, scale: 0.63, halfWidthPct: 3.3, terrain: 'bridge' },
-  { xPct: 73.5, bottomPct: 49.0, scale: 0.6, halfWidthPct: 4.0, terrain: 'courtyard' },
-  { xPct: 81.5, bottomPct: 52.8, scale: 0.57, halfWidthPct: 3.5, terrain: 'stairs' },
-  { xPct: 88.0, bottomPct: 55.2, scale: 0.54, halfWidthPct: 3.0, terrain: 'stairs' },
+  { xPct: 15.5, bottomPct: 4.0, scale: 1.0, halfWidthPct: 6.8, terrain: 'stairs' },
+  { xPct: 18.5, bottomPct: 11.5, scale: 0.94, halfWidthPct: 6.4, terrain: 'stairs' },
+  { xPct: 21.5, bottomPct: 19.0, scale: 0.88, halfWidthPct: 6.0, terrain: 'courtyard' },
+  { xPct: 26.0, bottomPct: 26.5, scale: 0.82, halfWidthPct: 5.5, terrain: 'courtyard' },
+  { xPct: 33.5, bottomPct: 34.0, scale: 0.77, halfWidthPct: 4.8, terrain: 'courtyard' },
+  { xPct: 40.5, bottomPct: 38.6, scale: 0.73, halfWidthPct: 3.4, terrain: 'bridge' },
+  { xPct: 47.5, bottomPct: 42.2, scale: 0.7, halfWidthPct: 3.0, terrain: 'bridge' },
+  { xPct: 55.5, bottomPct: 45.6, scale: 0.67, halfWidthPct: 2.8, terrain: 'bridge' },
+  { xPct: 64.0, bottomPct: 48.8, scale: 0.64, halfWidthPct: 2.8, terrain: 'bridge' },
+  { xPct: 70.5, bottomPct: 51.2, scale: 0.61, halfWidthPct: 3.2, terrain: 'bridge' },
+  { xPct: 76.5, bottomPct: 53.5, scale: 0.58, halfWidthPct: 4.0, terrain: 'courtyard' },
+  { xPct: 82.5, bottomPct: 57.5, scale: 0.55, halfWidthPct: 3.4, terrain: 'courtyard' },
 ];
 
 const REGION_2_COURTYARD_WAYPOINTS: TrailRoutePoint[] = [
-  { xPct: 49.5, bottomPct: 4.0, scale: 1.0, halfWidthPct: 9.0, terrain: 'courtyard' },
-  { xPct: 54.5, bottomPct: 10.5, scale: 0.9, halfWidthPct: 7.8, terrain: 'courtyard' },
-  { xPct: 58.5, bottomPct: 16.5, scale: 0.82, halfWidthPct: 6.5, terrain: 'courtyard' },
-  { xPct: 61.5, bottomPct: 21.2, scale: 0.74, halfWidthPct: 5.2, terrain: 'courtyard' },
-  { xPct: 63.8, bottomPct: 24.6, scale: 0.67, halfWidthPct: 4.4, terrain: 'courtyard' },
-  { xPct: 65.8, bottomPct: 27.6, scale: 0.61, halfWidthPct: 4.2, terrain: 'courtyard' },
+  { xPct: 34.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 8.5, terrain: 'courtyard' },
+  { xPct: 35.0, bottomPct: 12.0, scale: 0.93, halfWidthPct: 7.8, terrain: 'courtyard' },
+  { xPct: 36.0, bottomPct: 21.0, scale: 0.86, halfWidthPct: 7.0, terrain: 'courtyard' },
+  { xPct: 37.5, bottomPct: 30.0, scale: 0.8, halfWidthPct: 6.2, terrain: 'courtyard' },
+  { xPct: 42.0, bottomPct: 38.0, scale: 0.74, halfWidthPct: 5.2, terrain: 'courtyard' },
+  { xPct: 52.0, bottomPct: 45.8, scale: 0.69, halfWidthPct: 3.8, terrain: 'bridge' },
+  { xPct: 60.0, bottomPct: 50.2, scale: 0.65, halfWidthPct: 3.4, terrain: 'bridge' },
+  { xPct: 68.0, bottomPct: 54.5, scale: 0.61, halfWidthPct: 3.2, terrain: 'bridge' },
+  { xPct: 75.5, bottomPct: 58.2, scale: 0.58, halfWidthPct: 3.2, terrain: 'bridge' },
+  { xPct: 80.5, bottomPct: 60.0, scale: 0.55, halfWidthPct: 4.0, terrain: 'courtyard' },
 ];
 
 const REGION_3_PASS_WAYPOINTS: TrailRoutePoint[] = [
-  { xPct: 12.0, bottomPct: 4.5, scale: 1.0, halfWidthPct: 6.2, terrain: 'stairs' },
-  { xPct: 19.8, bottomPct: 10.8, scale: 0.91, halfWidthPct: 5.6, terrain: 'stairs' },
-  { xPct: 27.8, bottomPct: 17.0, scale: 0.84, halfWidthPct: 4.8, terrain: 'ledge' },
-  { xPct: 36.0, bottomPct: 22.8, scale: 0.78, halfWidthPct: 4.2, terrain: 'trail' },
-  { xPct: 46.0, bottomPct: 28.0, scale: 0.73, halfWidthPct: 4.0, terrain: 'trail' },
-  { xPct: 56.5, bottomPct: 33.2, scale: 0.68, halfWidthPct: 3.8, terrain: 'trail' },
-  { xPct: 65.5, bottomPct: 38.0, scale: 0.64, halfWidthPct: 3.5, terrain: 'trail' },
-  { xPct: 73.5, bottomPct: 42.8, scale: 0.6, halfWidthPct: 3.2, terrain: 'stairs' },
-  { xPct: 78.5, bottomPct: 48.0, scale: 0.57, halfWidthPct: 3.0, terrain: 'stairs' },
-  { xPct: 82.2, bottomPct: 53.5, scale: 0.54, halfWidthPct: 2.8, terrain: 'stairs' },
+  { xPct: 26.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 8.5, terrain: 'trail' },
+  { xPct: 30.5, bottomPct: 12.0, scale: 0.93, halfWidthPct: 7.8, terrain: 'trail' },
+  { xPct: 34.0, bottomPct: 21.0, scale: 0.86, halfWidthPct: 7.0, terrain: 'trail' },
+  { xPct: 36.5, bottomPct: 30.0, scale: 0.8, halfWidthPct: 5.8, terrain: 'trail' },
+  { xPct: 46.5, bottomPct: 38.0, scale: 0.74, halfWidthPct: 4.8, terrain: 'trail' },
+  { xPct: 56.0, bottomPct: 43.0, scale: 0.69, halfWidthPct: 3.6, terrain: 'bridge' },
+  { xPct: 65.0, bottomPct: 47.0, scale: 0.65, halfWidthPct: 3.4, terrain: 'bridge' },
+  { xPct: 74.5, bottomPct: 51.0, scale: 0.61, halfWidthPct: 3.4, terrain: 'bridge' },
+  { xPct: 79.5, bottomPct: 55.5, scale: 0.58, halfWidthPct: 3.8, terrain: 'trail' },
+  { xPct: 84.0, bottomPct: 59.5, scale: 0.55, halfWidthPct: 3.2, terrain: 'trail' },
 ];
 
 export const REGION_SECTIONS: Record<
@@ -210,14 +222,17 @@ export const REGION_SECTIONS: Record<
       localTStart: 0.0,
       localTEnd: 1.0,
       waypoints: [
-        { xPct: 55.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 8.0, terrain: 'trail' },
-        { xPct: 61.0, bottomPct: 10.0, scale: 0.92, halfWidthPct: 7.2, terrain: 'trail' },
-        { xPct: 59.5, bottomPct: 16.5, scale: 0.85, halfWidthPct: 6.2, terrain: 'trail' },
-        { xPct: 54.0, bottomPct: 22.5, scale: 0.77, halfWidthPct: 5.0, terrain: 'trail' },
-        { xPct: 47.5, bottomPct: 27.5, scale: 0.69, halfWidthPct: 4.2, terrain: 'trail' },
-        { xPct: 42.5, bottomPct: 31.5, scale: 0.62, halfWidthPct: 3.4, terrain: 'trail' },
+        { xPct: 54.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 9.5, terrain: 'trail' },
+        { xPct: 54.5, bottomPct: 10.0, scale: 0.93, halfWidthPct: 8.6, terrain: 'trail' },
+        { xPct: 49.0, bottomPct: 17.0, scale: 0.86, halfWidthPct: 7.4, terrain: 'trail' },
+        { xPct: 41.5, bottomPct: 23.5, scale: 0.79, halfWidthPct: 6.2, terrain: 'trail' },
+        { xPct: 42.5, bottomPct: 29.5, scale: 0.73, halfWidthPct: 5.2, terrain: 'trail' },
+        { xPct: 51.0, bottomPct: 35.0, scale: 0.67, halfWidthPct: 4.4, terrain: 'trail' },
+        { xPct: 59.0, bottomPct: 40.5, scale: 0.62, halfWidthPct: 3.6, terrain: 'trail' },
+        { xPct: 54.0, bottomPct: 44.5, scale: 0.58, halfWidthPct: 3.2, terrain: 'trail' },
+        { xPct: 49.0, bottomPct: 47.5, scale: 0.55, halfWidthPct: 3.0, terrain: 'trail' },
       ],
-      baseCameraZoom: 1.24,
+      baseCameraZoom: 1.0,
       screenAnchorX: 0.45,
       screenAnchorY: 0.76,
       aheadOffsetT: 0.046,
@@ -232,9 +247,9 @@ export const REGION_SECTIONS: Record<
       tStart: 0.25,
       tEnd: 0.5,
       localTStart: 0.0,
-      localTEnd: 0.42,
+      localTEnd: 0.35,
       waypoints: REGION_0_BRIDGE_WAYPOINTS,
-      baseCameraZoom: 1.28,
+      baseCameraZoom: 1.0,
       screenAnchorX: 0.42,
       screenAnchorY: 0.77,
       aheadOffsetT: 0.044,
@@ -248,10 +263,10 @@ export const REGION_SECTIONS: Record<
       imageSrc: REGION_0_BRIDGE_ART,
       tStart: 0.5,
       tEnd: 0.75,
-      localTStart: 0.42,
+      localTStart: 0.35,
       localTEnd: 1.0,
       waypoints: REGION_0_BRIDGE_WAYPOINTS,
-      baseCameraZoom: 1.32,
+      baseCameraZoom: 1.0,
       screenAnchorX: 0.44,
       screenAnchorY: 0.76,
       aheadOffsetT: 0.044,
@@ -268,16 +283,17 @@ export const REGION_SECTIONS: Record<
       localTStart: 0.0,
       localTEnd: 1.0,
       waypoints: [
-        { xPct: 49.5, bottomPct: 4.0, scale: 1.0, halfWidthPct: 8.5, terrain: 'trail' },
-        { xPct: 59.5, bottomPct: 11.0, scale: 0.91, halfWidthPct: 7.2, terrain: 'trail' },
-        { xPct: 63.2, bottomPct: 16.5, scale: 0.84, halfWidthPct: 5.8, terrain: 'trail' },
-        { xPct: 55.5, bottomPct: 22.0, scale: 0.77, halfWidthPct: 5.2, terrain: 'trail' },
-        { xPct: 45.8, bottomPct: 28.0, scale: 0.7, halfWidthPct: 4.2, terrain: 'trail' },
-        { xPct: 54.5, bottomPct: 35.0, scale: 0.64, halfWidthPct: 4.0, terrain: 'trail' },
-        { xPct: 62.5, bottomPct: 40.5, scale: 0.59, halfWidthPct: 3.8, terrain: 'stairs' },
-        { xPct: 67.2, bottomPct: 44.5, scale: 0.55, halfWidthPct: 3.5, terrain: 'stairs' },
+        { xPct: 45.0, bottomPct: 3.5, scale: 1.0, halfWidthPct: 9.0, terrain: 'trail' },
+        { xPct: 53.5, bottomPct: 10.0, scale: 0.93, halfWidthPct: 8.2, terrain: 'trail' },
+        { xPct: 63.0, bottomPct: 16.5, scale: 0.85, halfWidthPct: 6.8, terrain: 'trail' },
+        { xPct: 58.5, bottomPct: 22.5, scale: 0.78, halfWidthPct: 5.8, terrain: 'trail' },
+        { xPct: 48.0, bottomPct: 27.5, scale: 0.72, halfWidthPct: 5.0, terrain: 'trail' },
+        { xPct: 49.0, bottomPct: 32.0, scale: 0.67, halfWidthPct: 4.5, terrain: 'trail' },
+        { xPct: 57.5, bottomPct: 36.5, scale: 0.62, halfWidthPct: 4.0, terrain: 'stairs' },
+        { xPct: 59.5, bottomPct: 41.0, scale: 0.58, halfWidthPct: 3.8, terrain: 'stairs' },
+        { xPct: 60.0, bottomPct: 45.5, scale: 0.55, halfWidthPct: 3.5, terrain: 'stairs' },
       ],
-      baseCameraZoom: 1.26,
+      baseCameraZoom: 1.0,
       screenAnchorX: 0.45,
       screenAnchorY: 0.76,
       aheadOffsetT: 0.042,
@@ -300,7 +316,7 @@ export const REGION_SECTIONS: Record<
       localTStart: 0.0,
       localTEnd: 0.48,
       waypoints: REGION_1_ENTRANCE_WAYPOINTS,
-      baseCameraZoom: 1.26,
+      baseCameraZoom: 1.0,
       screenAnchorX: 0.47,
       screenAnchorY: 0.77,
       aheadOffsetT: 0.045,
@@ -317,7 +333,7 @@ export const REGION_SECTIONS: Record<
       localTStart: 0.48,
       localTEnd: 1.0,
       waypoints: REGION_1_ENTRANCE_WAYPOINTS,
-      baseCameraZoom: 1.36,
+      baseCameraZoom: 1.0,
       screenAnchorX: 0.46,
       screenAnchorY: 0.76,
       aheadOffsetT: 0.044,
@@ -334,7 +350,7 @@ export const REGION_SECTIONS: Record<
       localTStart: 0.0,
       localTEnd: 0.72,
       waypoints: REGION_1_BRIDGE_WAYPOINTS,
-      baseCameraZoom: 1.34,
+      baseCameraZoom: 1.0,
       screenAnchorX: 0.42,
       screenAnchorY: 0.76,
       aheadOffsetT: 0.042,
@@ -351,7 +367,7 @@ export const REGION_SECTIONS: Record<
       localTStart: 0.72,
       localTEnd: 1.0,
       waypoints: REGION_1_BRIDGE_WAYPOINTS,
-      baseCameraZoom: 1.38,
+      baseCameraZoom: 1.0,
       screenAnchorX: 0.44,
       screenAnchorY: 0.76,
       aheadOffsetT: 0.042,
@@ -374,11 +390,15 @@ export const REGION_SECTIONS: Record<
       localTStart: 0.0,
       localTEnd: 1.0,
       waypoints: [
-        { xPct: 50.0, bottomPct: 4.0, scale: 1.0, halfWidthPct: 9.2, terrain: 'courtyard' },
-        { xPct: 55.5, bottomPct: 10.2, scale: 0.91, halfWidthPct: 8.2, terrain: 'courtyard' },
-        { xPct: 60.0, bottomPct: 15.8, scale: 0.83, halfWidthPct: 6.8, terrain: 'courtyard' },
-        { xPct: 62.5, bottomPct: 20.5, scale: 0.74, halfWidthPct: 5.4, terrain: 'courtyard' },
-        { xPct: 63.0, bottomPct: 24.0, scale: 0.66, halfWidthPct: 4.4, terrain: 'courtyard' },
+        { xPct: 52.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 9.5, terrain: 'courtyard' },
+        { xPct: 50.0, bottomPct: 11.0, scale: 0.93, halfWidthPct: 8.6, terrain: 'courtyard' },
+        { xPct: 46.0, bottomPct: 19.0, scale: 0.86, halfWidthPct: 7.5, terrain: 'courtyard' },
+        { xPct: 40.0, bottomPct: 27.0, scale: 0.79, halfWidthPct: 6.2, terrain: 'courtyard' },
+        { xPct: 37.5, bottomPct: 34.0, scale: 0.73, halfWidthPct: 5.2, terrain: 'courtyard' },
+        { xPct: 41.0, bottomPct: 39.5, scale: 0.68, halfWidthPct: 4.5, terrain: 'courtyard' },
+        { xPct: 51.0, bottomPct: 44.5, scale: 0.63, halfWidthPct: 4.0, terrain: 'courtyard' },
+        { xPct: 62.0, bottomPct: 49.0, scale: 0.58, halfWidthPct: 3.5, terrain: 'courtyard' },
+        { xPct: 63.5, bottomPct: 53.0, scale: 0.55, halfWidthPct: 3.2, terrain: 'courtyard' },
       ],
       baseCameraZoom: 1.24,
       screenAnchorX: 0.44,
@@ -395,7 +415,7 @@ export const REGION_SECTIONS: Record<
       tStart: 0.25,
       tEnd: 0.5,
       localTStart: 0.0,
-      localTEnd: 0.38,
+      localTEnd: 0.48,
       waypoints: REGION_2_COURTYARD_WAYPOINTS,
       baseCameraZoom: 1.26,
       screenAnchorX: 0.44,
@@ -407,12 +427,12 @@ export const REGION_SECTIONS: Record<
       sectionIndex: 2,
       id: 'ruins_collapsed_courtyard',
       name: 'Collapsed Courtyard',
-      subtitle: 'Vine-Draped Terrace',
+      subtitle: 'Ancient Viaduct Crossing',
       imageSrc: REGION_2_COURTYARD_ART,
       tStart: 0.5,
       tEnd: 0.75,
-      localTStart: 0.38,
-      localTEnd: 0.72,
+      localTStart: 0.48,
+      localTEnd: 1.0,
       waypoints: REGION_2_COURTYARD_WAYPOINTS,
       baseCameraZoom: 1.34,
       screenAnchorX: 0.44,
@@ -425,12 +445,21 @@ export const REGION_SECTIONS: Record<
       id: 'ruins_stone_archway',
       name: 'Sunset Stone Archway',
       subtitle: 'Canyon Overlook Gate',
-      imageSrc: REGION_2_COURTYARD_ART,
+      imageSrc: REGION_2_ARCHWAY_ART,
       tStart: 0.75,
       tEnd: 1.0,
-      localTStart: 0.72,
+      localTStart: 0.0,
       localTEnd: 1.0,
-      waypoints: REGION_2_COURTYARD_WAYPOINTS,
+      waypoints: [
+        { xPct: 55.0, bottomPct: 3.5, scale: 1.0, halfWidthPct: 9.0, terrain: 'courtyard' },
+        { xPct: 58.0, bottomPct: 11.0, scale: 0.93, halfWidthPct: 8.0, terrain: 'courtyard' },
+        { xPct: 57.0, bottomPct: 18.5, scale: 0.86, halfWidthPct: 6.8, terrain: 'courtyard' },
+        { xPct: 50.5, bottomPct: 25.5, scale: 0.79, halfWidthPct: 5.8, terrain: 'courtyard' },
+        { xPct: 49.5, bottomPct: 32.0, scale: 0.73, halfWidthPct: 5.2, terrain: 'courtyard' },
+        { xPct: 57.5, bottomPct: 37.5, scale: 0.67, halfWidthPct: 4.5, terrain: 'stairs' },
+        { xPct: 62.0, bottomPct: 43.0, scale: 0.61, halfWidthPct: 4.0, terrain: 'stairs' },
+        { xPct: 64.5, bottomPct: 48.0, scale: 0.56, halfWidthPct: 3.6, terrain: 'stairs' },
+      ],
       baseCameraZoom: 1.4,
       screenAnchorX: 0.45,
       screenAnchorY: 0.76,
@@ -454,15 +483,19 @@ export const REGION_SECTIONS: Record<
       localTStart: 0.0,
       localTEnd: 1.0,
       waypoints: [
-        { xPct: 11.5, bottomPct: 4.0, scale: 1.0, halfWidthPct: 6.0, terrain: 'ledge' },
-        { xPct: 17.5, bottomPct: 9.0, scale: 0.92, halfWidthPct: 5.4, terrain: 'ledge' },
-        { xPct: 23.5, bottomPct: 13.5, scale: 0.84, halfWidthPct: 4.8, terrain: 'ledge' },
-        { xPct: 28.5, bottomPct: 16.2, scale: 0.76, halfWidthPct: 4.2, terrain: 'ledge' },
-        { xPct: 31.5, bottomPct: 17.2, scale: 0.7, halfWidthPct: 3.4, terrain: 'ledge' },
+        { xPct: 51.5, bottomPct: 3.5, scale: 1.0, halfWidthPct: 9.0, terrain: 'trail' },
+        { xPct: 51.5, bottomPct: 12.0, scale: 0.93, halfWidthPct: 8.2, terrain: 'trail' },
+        { xPct: 52.0, bottomPct: 20.0, scale: 0.86, halfWidthPct: 7.4, terrain: 'stairs' },
+        { xPct: 50.0, bottomPct: 28.0, scale: 0.79, halfWidthPct: 6.4, terrain: 'stairs' },
+        { xPct: 44.0, bottomPct: 35.0, scale: 0.73, halfWidthPct: 5.2, terrain: 'stairs' },
+        { xPct: 39.0, bottomPct: 41.0, scale: 0.68, halfWidthPct: 4.2, terrain: 'trail' },
+        { xPct: 46.5, bottomPct: 44.5, scale: 0.63, halfWidthPct: 3.8, terrain: 'trail' },
+        { xPct: 58.0, bottomPct: 47.0, scale: 0.59, halfWidthPct: 3.4, terrain: 'trail' },
+        { xPct: 58.0, bottomPct: 52.0, scale: 0.55, halfWidthPct: 3.0, terrain: 'trail' },
       ],
-      baseCameraZoom: 1.48,
-      screenAnchorX: 0.36,
-      screenAnchorY: 0.78,
+      baseCameraZoom: 1.32,
+      screenAnchorX: 0.44,
+      screenAnchorY: 0.77,
       aheadOffsetT: 0.046,
       foregroundTheme: 'highlands',
     },
@@ -470,15 +503,15 @@ export const REGION_SECTIONS: Record<
       sectionIndex: 1,
       id: 'highlands_grassy_trail',
       name: 'Grassy Highland Trail',
-      subtitle: 'Skyward Meadow Ridge',
+      subtitle: 'Monolith Descent Pass',
       imageSrc: REGION_3_PASS_ART,
       tStart: 0.25,
       tEnd: 0.5,
       localTStart: 0.0,
-      localTEnd: 0.44,
+      localTEnd: 0.48,
       waypoints: REGION_3_PASS_WAYPOINTS,
-      baseCameraZoom: 1.36,
-      screenAnchorX: 0.4,
+      baseCameraZoom: 1.32,
+      screenAnchorX: 0.42,
       screenAnchorY: 0.77,
       aheadOffsetT: 0.044,
       foregroundTheme: 'highlands',
@@ -487,14 +520,14 @@ export const REGION_SECTIONS: Record<
       sectionIndex: 2,
       id: 'highlands_misty_pass',
       name: 'Misty Mountain Pass',
-      subtitle: 'Twin Monolith Ascent',
+      subtitle: 'Waterfall Gorge Bridge',
       imageSrc: REGION_3_PASS_ART,
       tStart: 0.5,
       tEnd: 0.75,
-      localTStart: 0.44,
+      localTStart: 0.48,
       localTEnd: 1.0,
       waypoints: REGION_3_PASS_WAYPOINTS,
-      baseCameraZoom: 1.38,
+      baseCameraZoom: 1.34,
       screenAnchorX: 0.44,
       screenAnchorY: 0.76,
       aheadOffsetT: 0.042,
@@ -504,20 +537,21 @@ export const REGION_SECTIONS: Record<
       sectionIndex: 3,
       id: 'highlands_crown_sanctuary',
       name: 'Crown Sanctuary Summit',
-      subtitle: 'Starlit Waystone Arch',
+      subtitle: 'Waterfall Overlook Terrace',
       imageSrc: REGION_3_SANCTUARY_ART,
       tStart: 0.75,
       tEnd: 1.0,
       localTStart: 0.0,
       localTEnd: 1.0,
       waypoints: [
-        { xPct: 13.0, bottomPct: 4.5, scale: 1.0, halfWidthPct: 6.2, terrain: 'bridge' },
-        { xPct: 25.0, bottomPct: 11.5, scale: 0.91, halfWidthPct: 5.6, terrain: 'bridge' },
-        { xPct: 37.0, bottomPct: 17.8, scale: 0.83, halfWidthPct: 4.8, terrain: 'bridge' },
-        { xPct: 46.2, bottomPct: 25.5, scale: 0.75, halfWidthPct: 5.4, terrain: 'courtyard' },
-        { xPct: 57.5, bottomPct: 32.5, scale: 0.67, halfWidthPct: 5.8, terrain: 'courtyard' },
-        { xPct: 64.2, bottomPct: 39.0, scale: 0.6, halfWidthPct: 4.4, terrain: 'courtyard' },
-        { xPct: 68.5, bottomPct: 44.0, scale: 0.56, halfWidthPct: 3.6, terrain: 'courtyard' },
+        { xPct: 54.0, bottomPct: 3.5, scale: 1.0, halfWidthPct: 8.8, terrain: 'stairs' },
+        { xPct: 50.5, bottomPct: 10.5, scale: 0.93, halfWidthPct: 8.0, terrain: 'stairs' },
+        { xPct: 38.5, bottomPct: 17.5, scale: 0.86, halfWidthPct: 7.0, terrain: 'trail' },
+        { xPct: 31.0, bottomPct: 25.0, scale: 0.79, halfWidthPct: 6.0, terrain: 'trail' },
+        { xPct: 26.0, bottomPct: 33.0, scale: 0.73, halfWidthPct: 5.2, terrain: 'trail' },
+        { xPct: 29.0, bottomPct: 41.0, scale: 0.67, halfWidthPct: 4.5, terrain: 'trail' },
+        { xPct: 34.0, bottomPct: 49.0, scale: 0.61, halfWidthPct: 4.2, terrain: 'courtyard' },
+        { xPct: 42.5, bottomPct: 56.0, scale: 0.56, halfWidthPct: 4.5, terrain: 'courtyard' },
       ],
       baseCameraZoom: 1.34,
       screenAnchorX: 0.42,
@@ -582,9 +616,12 @@ export function getSectionAtGlobalT(
 export function getSectionForNodeCursor(
   locationIndex: 0 | 1 | 2 | 3,
   nodeCursor: number,
-  totalNodes = 8
+  totalNodes = 8,
+  nodes?: ReadonlyArray<TrailNode>
 ): EnvironmentSectionDef {
-  return getSectionAtGlobalT(locationIndex, nodeCursorToPathT(nodeCursor, totalNodes));
+  const node = nodes && nodeCursor >= 0 && nodeCursor < nodes.length ? nodes[nodeCursor] : undefined;
+  const t = node?.targetT ?? node?.stopT ?? nodeCursorToPathT(nodeCursor, totalNodes, nodes);
+  return getSectionAtGlobalT(locationIndex, t);
 }
 
 function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): number {
@@ -842,12 +879,12 @@ const REGION_SECTION_LAYOUT_POOLS: Record<
   0 | 1 | 2 | 3,
   readonly [number, number, number, number][]
 > = {
-  // Whispering Wilds: scenic forest entry & grove stretches
+  // Whispering Wilds: exact 2 + 2 + 1 obstacle distribution across the 3 progressions
   0: [
-    [1, 3, 2, 2],
     [2, 2, 1, 3],
-    [1, 2, 2, 3],
     [2, 3, 1, 2],
+    [3, 2, 1, 2],
+    [2, 1, 2, 3],
   ],
   // Crystal Hollow / Mossbridge: keep stone bridge sec 2 light (1-2 nodes), richer shores & cathedral
   1: [
@@ -885,6 +922,15 @@ export interface NodePathPlacement {
  * of a region so encounters vary rhythmically (longer scenic stretches vs closer threats)
  * while staying strictly inside calibrated walkable widths & same-section transitions.
  */
+export function getRegionSectionCounts(
+  runSeed: number,
+  locationIndex: 0 | 1 | 2 | 3
+): readonly [number, number, number, number] {
+  const rng = pathRng((runSeed ^ ((locationIndex + 1) * 0x9e3779b1)) >>> 0);
+  const pool = REGION_SECTION_LAYOUT_POOLS[locationIndex];
+  return pool[Math.floor(rng() * pool.length)];
+}
+
 export function computeVariedLocationTrailCoordinates(
   runSeed: number,
   locationIndex: 0 | 1 | 2 | 3,
@@ -904,7 +950,16 @@ export function computeVariedLocationTrailCoordinates(
     const totalBudget = secEnd - secStart;
 
     const minWalk = 0.036;
-    const engageGap = count === 1 ? 0.022 : 0.018;
+    const engageGap =
+      locationIndex === 0
+        ? count === 1
+          ? 0.032
+          : count === 2
+          ? 0.028
+          : 0.022
+        : count === 1
+        ? 0.022
+        : 0.018;
     const landGap = count === 1 ? 0.018 : 0.014;
     const minSlotSpan = minWalk + engageGap + landGap;
     const extraBudget = Math.max(0, totalBudget - count * minSlotSpan);
@@ -1041,7 +1096,7 @@ export function computeObstacleFootprint(
   const maxWidthPx = isBridge ? unscaledPathW * 0.96 : worldHeightPx * profile.maxWidthRatio;
 
   const rawWidthPx = Math.max(minWidthPx, unscaledPathW * spanRatio);
-  const widthPx = Math.round(Math.min(maxWidthPx, rawWidthPx));
+  const widthPx = Math.max(Math.ceil(minWidthPx), Math.round(Math.min(maxWidthPx, rawWidthPx)));
   const baseHeightFactor =
     visualType === 'tree' ? 0.23 : visualType === 'briar' ? 0.24 : 0.26;
   const heightPx = Math.round(worldHeightPx * baseHeightFactor * profile.heightScale);
@@ -1469,8 +1524,9 @@ export function buildArcLengthLut(
   for (let i = 1; i <= count; i++) {
     const t = safeStart + ((safeEnd - safeStart) * i) / count;
     const cur = sampleRouteAt(locationIndex, t);
-    const dx = cur.xPct - prev.xPct;
-    const dy = (cur.bottomPct - prev.bottomPct) * (1.25 / Math.max(0.55, cur.scale));
+    const avgScale = Math.max(0.55, (cur.scale + prev.scale) * 0.5);
+    const dx = (cur.xPct - prev.xPct) / avgScale;
+    const dy = ((cur.bottomPct - prev.bottomPct) * 1.25) / avgScale;
     total += Math.hypot(dx, dy);
     tValues[i] = t;
     cumDist[i] = total;
@@ -1551,7 +1607,7 @@ export function computeLegWalkPacing(
   const clampedSpeed = Math.max(3, Math.min(20, speed));
   const speedNorm = (clampedSpeed - 3) / 17;
   // Consistent world velocity (world-% per second) independent of terrain type
-  const worldSpeedPctPerSec = 2.9 + speedNorm * 1.65;
+  const worldSpeedPctPerSec = 4.2 + speedNorm * 2.1;
 
   const rawDurationMs = (arcLengthPct / worldSpeedPctPerSec) * 1000;
   const walkDurationMs = Math.round(Math.max(5000, Math.min(10800, rawDurationMs)));
@@ -1694,4 +1750,55 @@ export function getVisualGaitForSpeed(speed: number): {
     walkDurationMs: Math.round(7600 - normalized * 2400),
     strideFrequencyHz: 1.75 + normalized * 0.85,
   };
+}
+
+export interface Level1ProgressionObstacle {
+  id: string;
+  targetT: number;
+  visualType: ObstacleDef['visualType'];
+  nodeIndex: number | null;
+  lateralOffsetFactor: number;
+}
+
+const LEVEL1_FALLBACK_VISUALS: readonly ObstacleDef['visualType'][] = [
+  'tree',
+  'hole',
+  'briar',
+  'gap',
+  'barrier',
+];
+
+/**
+ * Returns the exact gameplay obstacles belonging to each of Level 1's 3 environment progressions:
+ * - Progression 1 (sec 0): 2 obstacles
+ * - Progression 2 (sec 1 + sec 2): 2 obstacles
+ * - Progression 3 (sec 3): 1 obstacle
+ * Total: 5 obstacles across the Forest location, already seated on the path from load.
+ */
+export function buildLevel1ProgressionObstacles(
+  _runSeed: number,
+  progressionIndex: 0 | 1 | 2,
+  nodes: ReadonlyArray<TrailNode> = [],
+  obstacleVisuals: ReadonlyArray<ObstacleDef['visualType']> = LEVEL1_FALLBACK_VISUALS
+): Level1ProgressionObstacle[] {
+  const tStart = progressionIndex === 0 ? 0 : progressionIndex === 1 ? 0.25 : 0.75;
+  const tEnd = progressionIndex === 0 ? 0.25 : progressionIndex === 1 ? 0.75 : 1.01;
+  const result: Level1ProgressionObstacle[] = [];
+
+  for (const n of nodes) {
+    if (n.type !== 'obstacle' || n.targetT === undefined) continue;
+    if (n.targetT >= tStart && n.targetT < tEnd) {
+      const slot = n.obstacleSlot ?? 0;
+      const vt = obstacleVisuals[slot] ?? LEVEL1_FALLBACK_VISUALS[slot % LEVEL1_FALLBACK_VISUALS.length];
+      result.push({
+        id: `l1_prog${progressionIndex}_node_${n.nodeIndex}`,
+        targetT: n.targetT,
+        visualType: vt,
+        nodeIndex: n.nodeIndex,
+        lateralOffsetFactor: 0,
+      });
+    }
+  }
+
+  return result.sort((a, b) => a.targetT - b.targetT);
 }

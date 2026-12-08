@@ -220,6 +220,12 @@ export const OBSTACLE_SPRITE_IMAGES = {
   vine: '/assets/aistudio/Thorny_Crystal_Vine_Barrier_fe7abe47.png',
 } as const;
 
+export const CRYSTAL_OBSTACLE_SPRITE_IMAGES = {
+  log: '/assets/crystal/crystal_fallen_formation.jpg',
+  rock: '/assets/crystal/crystal_boulder_cluster.jpg',
+  vine: '/assets/crystal/crystal_spire_barrier.jpg',
+} as const;
+
 export const CHEST_SPRITE_IMAGES = {
   locked: '/assets/aistudio/Enchanted_Moss-Covered_Treasure_Chest_15a1844e.png',
   unlocked: '/assets/aistudio/Golden-Banded_Forest_Treasure_Chest_2ebc09bf.png',

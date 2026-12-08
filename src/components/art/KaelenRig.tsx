@@ -627,6 +627,8 @@ export function evaluateKaelenLegPose(
 interface SplitRigAssets {
   torsoUrl: string;
   legs: Array<{ def: KaelenLegDef; url: string }>;
+  /** Transparent bottom padding (%) in source sprite so painted feet sit flush on ground. */
+  footBottomPadPct: number;
 }
 
 const rigCache = new Map<string, SplitRigAssets>();
@@ -676,10 +678,34 @@ function buildSplitRig(
         torsoCanvas.height = h;
         const tCtx = torsoCanvas.getContext('2d');
         if (!tCtx) {
-          resolve({ torsoUrl: objectUrl, legs: [] });
+          resolve({ torsoUrl: objectUrl, legs: [], footBottomPadPct: 0 });
           return;
         }
         tCtx.drawImage(img, 0, 0);
+
+        // Scan lowest opaque pixel row so characters with transparent bottom margins never float in mid-air
+        let footBottomPadPct = 0;
+        try {
+          const imgData = tCtx.getImageData(0, 0, w, h).data;
+          let lastOpaqueRow = h - 1;
+          for (let y = h - 1; y >= 0; y--) {
+            let found = false;
+            const rowStart = y * w * 4;
+            for (let x = 0; x < w; x += 2) {
+              if (imgData[rowStart + x * 4 + 3] > 20) {
+                found = true;
+                break;
+              }
+            }
+            if (found) {
+              lastOpaqueRow = y;
+              break;
+            }
+          }
+          footBottomPadPct = Math.max(0, Math.min(15, ((h - 1 - lastOpaqueRow) / h) * 100));
+        } catch {
+          footBottomPadPct = 0;
+        }
 
         const legUrls: Array<{ def: KaelenLegDef; url: string }> = [];
         for (const leg of legDefs) {
@@ -711,14 +737,15 @@ function buildSplitRig(
         const result: SplitRigAssets = {
           torsoUrl: torsoCanvas.toDataURL('image/png'),
           legs: legUrls,
+          footBottomPadPct,
         };
         rigCache.set(cacheKey, result);
         resolve(result);
       } catch {
-        resolve({ torsoUrl: objectUrl, legs: [] });
+        resolve({ torsoUrl: objectUrl, legs: [], footBottomPadPct: 0 });
       }
     };
-    img.onerror = () => resolve({ torsoUrl: objectUrl, legs: [] });
+    img.onerror = () => resolve({ torsoUrl: objectUrl, legs: [], footBottomPadPct: 0 });
     img.src = objectUrl;
   });
 
@@ -849,7 +876,12 @@ export const KaelenWalkRig: React.FC<KaelenWalkRigProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full">
+    <div
+      className="relative w-full h-full"
+      style={{
+        transform: rig.footBottomPadPct > 0.2 ? `translate3d(0, ${rig.footBottomPadPct.toFixed(2)}%, 0)` : undefined,
+      }}
+    >
       {/* Far-side alternating legs behind torso */}
       {farLegs.map(renderLeg)}
 

@@ -5,7 +5,10 @@ import {
   assertWeaponHierarchy,
 } from '../data/gameData';
 import { TrailNode, TrailNodeType, WeaponDef } from '../types/game';
-import { computeVariedLocationTrailCoordinates } from './trailPathSystem';
+import {
+  computeVariedLocationTrailCoordinates,
+  getRegionSectionCounts,
+} from './trailPathSystem';
 
 type NodeSlotTag = 'O' | 'E1' | 'E2' | 'E3';
 
@@ -63,8 +66,48 @@ export function buildLocationNodes(
       patternPoolIndices[i],
     ];
   }
-  const chosenPattern =
-    ENCOUNTER_SEQUENCE_PATTERNS[patternPoolIndices[locationIndex % patternPoolIndices.length]];
+  let chosenPattern: readonly NodeSlotTag[];
+  if (locationIndex === 0) {
+    // Enforce exact 2-2-1 obstacle distribution across Level 1's 3 progressions (total = 5 obstacles)
+    const [c0, c1, c2] = getRegionSectionCounts(runSeed, 0);
+    const prog1Len = c0;
+    const prog2Len = c1 + c2;
+    const prog3Len = 8 - prog1Len - prog2Len;
+    const markEnemies = (len: number, obsCount: number, isLastChunk: boolean): ('O' | 'E')[] => {
+      const chunk: ('O' | 'E')[] = Array(len).fill('O');
+      let enemiesNeeded = Math.max(0, len - obsCount);
+      if (isLastChunk && enemiesNeeded > 0) {
+        chunk[len - 1] = 'E';
+        enemiesNeeded--;
+      }
+      while (enemiesNeeded > 0) {
+        const idx = Math.floor(rng() * (isLastChunk ? Math.max(1, len - 1) : len));
+        if (chunk[idx] === 'O') {
+          chunk[idx] = 'E';
+          enemiesNeeded--;
+        }
+      }
+      return chunk;
+    };
+    const raw = [
+      ...markEnemies(prog1Len, 2, false),
+      ...markEnemies(prog2Len, 2, false),
+      ...markEnemies(prog3Len, 1, true),
+    ];
+    // Guard against repetitive OOEOOEOE while keeping exact 2-2-1 counts & E3 last
+    if (raw.join('') === 'OOEOOEOE') {
+      const swapIdx = prog1Len + prog2Len - 1;
+      if (swapIdx > prog1Len && raw[swapIdx] === 'E' && raw[swapIdx - 1] === 'O') {
+        raw[swapIdx] = 'O';
+        raw[swapIdx - 1] = 'E';
+      }
+    }
+    let eNum = 1;
+    chosenPattern = raw.map((ch) => (ch === 'O' ? 'O' : (`E${eNum++}` as NodeSlotTag)));
+  } else {
+    chosenPattern =
+      ENCOUNTER_SEQUENCE_PATTERNS[patternPoolIndices[locationIndex % patternPoolIndices.length]];
+  }
 
   // Shuffle the full enemy archetype pool (mushroom, wolf, owl, guardian)
   const enemyRng = createRng((runSeed ^ ((locationIndex + 1) * 1597334677)) >>> 0);

@@ -1,5 +1,5 @@
 import React from 'react';
-import { OBSTACLE_SPRITE_IMAGES } from '../../data/gameData';
+import { CRYSTAL_OBSTACLE_SPRITE_IMAGES, OBSTACLE_SPRITE_IMAGES } from '../../data/gameData';
 import { ObstacleChoreographyFrame } from '../../systems/obstacleChoreography';
 import { ObstacleDef } from '../../types/game';
 import { TransparentSprite } from '../art/TransparentSprite';
@@ -9,6 +9,7 @@ interface InteractiveObstacleActorProps {
   choreo: ObstacleChoreographyFrame | null;
   widthPx: number;
   heightPx: number;
+  locationIndex?: 0 | 1 | 2 | 3;
 }
 
 const DEBRIS_VECTORS = [
@@ -27,17 +28,26 @@ export const InteractiveObstacleActor: React.FC<InteractiveObstacleActorProps> =
   choreo,
   widthPx,
   heightPx,
+  locationIndex = 0,
 }) => {
+  const isCrystalRealm = locationIndex === 1;
   const isVine = visualType === 'briar';
   const isRock = visualType === 'barrier' || visualType === 'hole';
 
+  const spriteSet = isCrystalRealm ? CRYSTAL_OBSTACLE_SPRITE_IMAGES : OBSTACLE_SPRITE_IMAGES;
   const src = isVine
-    ? OBSTACLE_SPRITE_IMAGES.vine
+    ? spriteSet.vine
     : isRock
-    ? OBSTACLE_SPRITE_IMAGES.rock
-    : OBSTACLE_SPRITE_IMAGES.log;
+    ? spriteSet.rock
+    : spriteSet.log;
 
-  const alt = isVine
+  const alt = isCrystalRealm
+    ? isVine
+      ? 'Icy Crystal Spire Barrier'
+      : isRock
+      ? 'Crystal Boulder Cluster'
+      : 'Crystal-Covered Fallen Formation'
+    : isVine
     ? 'Thorny Crystal Vine Barrier'
     : isRock
     ? 'Mossy Rock Barrier'
@@ -52,18 +62,20 @@ export const InteractiveObstacleActor: React.FC<InteractiveObstacleActorProps> =
   const impactActive = choreo?.impactActive ?? false;
   const kind = choreo?.kind;
 
-  const debrisColor =
-    kind === 'magic_shatter_barrier'
-      ? '#38BDF8'
-      : kind === 'smash_stone' || kind === 'jump_over_boulder'
-      ? '#78716C'
-      : '#92400E';
-  const debrisStroke =
-    kind === 'magic_shatter_barrier'
-      ? '#E0F2FE'
-      : kind === 'smash_stone'
-      ? '#D6D3D1'
-      : '#451A03';
+  const debrisColor = isCrystalRealm
+    ? '#38BDF8'
+    : kind === 'magic_shatter_barrier'
+    ? '#38BDF8'
+    : kind === 'smash_stone' || kind === 'jump_over_boulder'
+    ? '#78716C'
+    : '#92400E';
+  const debrisStroke = isCrystalRealm
+    ? '#E0F2FE'
+    : kind === 'magic_shatter_barrier'
+    ? '#E0F2FE'
+    : kind === 'smash_stone'
+    ? '#D6D3D1'
+    : '#451A03';
 
   const isSplitting = splitProgress > 0.01 && !choreo?.staysIntactBehind;
   const leftTx = -splitProgress * widthPx * 0.36;
@@ -168,6 +180,7 @@ export const InteractiveObstacleActor: React.FC<InteractiveObstacleActorProps> =
             <TransparentSprite
               src={src}
               alt=""
+              clearInnerWhite={isVine}
               className="w-full h-full object-contain object-bottom"
             />
           </div>
@@ -182,6 +195,7 @@ export const InteractiveObstacleActor: React.FC<InteractiveObstacleActorProps> =
             <TransparentSprite
               src={src}
               alt=""
+              clearInnerWhite={isVine}
               className="w-full h-full object-contain object-bottom"
             />
           </div>

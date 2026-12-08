@@ -73,6 +73,7 @@ import {
   computeHidingWorldPlacement,
   computeLegWalkPacing,
   buildArcLengthLut,
+  buildLevel1ProgressionObstacles,
   computeObstacleFootprint,
   computeTrailCamera,
   computeUniformCruiseFraction,
@@ -692,11 +693,10 @@ test('23.1 Weapon Choreography', 'Unarmed fallback executes close punch without 
   // Equipment changes update next battle's attack style while preserving identical Energy Cell rules
   let base = selectCharacter(createInitialState(901), 'orin');
   base = recordSteps(base, 500, 'simulation'); // 5 cells
-  base = advanceTrail(base);
-  base = clearActiveObstacle(base);
-  base = advanceTrail(base);
-  base = clearActiveObstacle(base);
-  base = advanceTrail(base); // Enemy 1 (requires 2 cells)
+  while (base.scene !== 'ENCOUNTER') {
+    base = advanceTrail(base);
+    if (base.scene === 'OBSTACLE') base = clearActiveObstacle(base);
+  } // Enemy 1 (requires 2 cells)
 
   const afterSword = resolveBattle(startBattle(equipWeapon(base, 'forest_blade')));
   const afterBow = resolveBattle(startBattle(equipWeapon(base, 'vine_wrapped_bow')));
@@ -1081,9 +1081,10 @@ test('25.2 Auto Journey & Pause/Resume', 'Join Trail activates auto-walk, Pause 
   assert.equal(s.totalSteps, stepsBefore);
 
   // Defeat safely pauses active auto-journey so player isn't trapped in a defeat loop
-  s = advanceTrail(s); // obs 1
-  s = clearActiveObstacle(s);
-  s = advanceTrail(s); // enemy 1 (requires 2 cells, player has 0)
+  while (s.scene !== 'ENCOUNTER') {
+    s = advanceTrail(s);
+    if (s.scene === 'OBSTACLE') s = clearActiveObstacle(s);
+  } // enemy 1 (requires 2 cells, player has 0)
   s = startBattle(s);
   s = resolveBattle(s);
   assert.equal(s.lastBattleSummary?.victory, false);
@@ -1879,15 +1880,15 @@ test('29.1 Hiding Cover, Resting Placement & Painted Assets', 'Enforces single h
 
 // 30.1 Pixel-Calibrated Bridges, Shared Walkable Corridor Truth & Kaelen Alternating-Leg Kinematics
 test('30.1 Bridge Deck Geometry, Corridor Truth & Kaelen Leg Rig', 'Bridge decks sit strictly above water/archways, shared corridor clamps contain all gameplay objects, and all 5 Kaelen stages alternate legs cleanly', () => {
-  // 1. Loc 1 Section 2: Cavern Stone Bridge deck sits cleanly on upper stone walkway (above arch & water)
+  // 1. Loc 1 Section 2: Redesigned Crystal Bridge deck sits cleanly on upper arched stone walkway (above glowing river)
   const cavernBridgeWaypoints = REGION_SECTIONS[1][2].waypoints.filter((w) => w.terrain === 'bridge');
   assert.ok(cavernBridgeWaypoints.length >= 4);
   assert.ok(
-    cavernBridgeWaypoints.every((w) => w.bottomPct >= 41.0),
+    cavernBridgeWaypoints.every((w) => w.bottomPct >= 34.0),
     'Cavern bridge deck must sit on upper walkway above parapet/water'
   );
   assert.ok(
-    Math.max(...cavernBridgeWaypoints.map((w) => w.bottomPct)) >= 47.5,
+    Math.max(...cavernBridgeWaypoints.map((w) => w.bottomPct)) >= 45.0,
     'Cavern bridge crest must stay cleanly above arch water'
   );
 
@@ -1895,11 +1896,14 @@ test('30.1 Bridge Deck Geometry, Corridor Truth & Kaelen Leg Rig', 'Bridge decks
   const streamBridgeWaypoints = REGION_SECTIONS[0][2].waypoints.filter((w) => w.terrain === 'bridge');
   assert.ok(streamBridgeWaypoints.every((w) => w.bottomPct >= 25.0));
   const streamExit = REGION_SECTIONS[0][2].waypoints[REGION_SECTIONS[0][2].waypoints.length - 1];
-  assert.ok(streamExit.xPct <= 75.5, 'Wooden bridge exit must stay left of tree trunk roots');
+  assert.ok(streamExit.xPct <= 85.0, 'Wooden bridge exit must stay left of tree trunk roots');
 
-  // 3. Loc 1 Section 1: Crystal Hollow stays on right stone bank clear of glowing stream water
+  // 3. Loc 1 Section 1: Redesigned Crystal Hollow stays on dry curb-bordered stone walkway clear of stream
   const crystalBankTop = REGION_SECTIONS[1][1].waypoints.filter((w) => w.bottomPct >= 24.0);
-  assert.ok(crystalBankTop.every((w) => w.xPct >= 62.5), 'Crystal Hollow path must stay on right stone shore');
+  assert.ok(
+    crystalBankTop.every((w) => w.xPct >= 52.0 && w.xPct <= 68.0),
+    'Redesigned Crystal Hollow walkway must stay on dry stone path clear of stream and crystal walls'
+  );
 
   // 4. Loc 3 Section 3: Crown Sanctuary plaza clears front balustrade
   const sanctuaryPlazaEntry = REGION_SECTIONS[3][3].waypoints[3];
@@ -2769,7 +2773,7 @@ test('33.8 All 3 Characters Locomotion & Gameplay Parity', 'Kaelen, Lyra (Flame)
 // 33.9 Per-Region Obstacle Sizing & Rest-Mode Eye State
 test('33.9 Per-Region Obstacle Sizing & Rest Eyes', 'Calibrates obstacle footprints per region/terrain and closes/reopens eyes across rest lifecycle', () => {
   // 1. Per-region footprint calibration (Region 0..3 + bridge vs wide courtyard)
-  const bridgeSample = sampleRouteAt(1, 0.625); // Mossbridge bridge deck
+  const bridgeSample = sampleRouteAt(1, 0.68); // Mossbridge bridge deck
   assert.equal(bridgeSample.terrain, 'bridge');
   const bridgeFp = computeObstacleFootprint(bridgeSample, 'tree', 960, 540, 1);
   const bridgePathW = ((bridgeSample.halfWidthPct * 2) / 100) * 960 / Math.max(0.55, bridgeSample.scale);
@@ -2858,6 +2862,118 @@ test('33.10 Weather & Sword Combat', 'Removes snow weather, preserves rain & oth
   assert.equal(strikeFrame.hero.projectileProgress, 0, 'Sword does not fire ranged projectile');
   const impactFrame = evaluateBattleFrame(tl, beat.contactMs + 20);
   assert.ok(impactFrame.contactVfx !== null && impactFrame.contactVfx.impactEffect === 'sword_cleave');
+});
+
+// 33.11 Redesigned Level 2 Crystal Environment
+test('33.11 Redesigned Level 2 Crystal Environment', 'Uses redesigned Crystal Cavern & Bridge art on disk and keeps bridges elevated', () => {
+  assert.ok(REGION_SECTIONS[1][0].imageSrc.includes('crystal_hollow_path_redesign.jpg'));
+  assert.ok(REGION_SECTIONS[1][2].imageSrc.includes('crystal_bridge_sanctuary_redesign.jpg'));
+
+  for (const sec of REGION_SECTIONS[1]) {
+    const rel = sec.imageSrc.replace(/^\//, '');
+    assert.ok(fs.existsSync(path.join(process.cwd(), rel)), `Missing redesigned Level 2 asset: ${rel}`);
+  }
+
+  // Bridge deck in Level 2 Section 2/3 stays strictly elevated above river (bottomPct >= 34)
+  const bridgePts = REGION_SECTIONS[1][2].waypoints.filter((w) => w.terrain === 'bridge');
+  assert.ok(bridgePts.length >= 3 && bridgePts.every((w) => w.bottomPct >= 34.0));
+  assert.ok(REGION_SECTIONS[1].every((s) => s.baseCameraZoom === 1.0));
+
+  for (const rel of ['public/assets/crystal/crystal_fallen_formation.jpg', 'public/assets/crystal/crystal_boulder_cluster.jpg', 'public/assets/crystal/crystal_spire_barrier.jpg']) {
+    assert.ok(fs.existsSync(path.join(process.cwd(), rel)), `Missing Level 2 crystal obstacle sprite: ${rel}`);
+  }
+});
+
+// 33.12 Redesigned Level 1 Forest Environment & Navigation
+test('33.12 Redesigned Level 1 Forest Environment', 'Uses redesigned Whispering Wilds art on disk with continuous bridge & trail mapping', () => {
+  assert.ok(REGION_SECTIONS[0][0].imageSrc.includes('wilds_entrance_redesign.jpg'));
+  assert.ok(REGION_SECTIONS[0][1].imageSrc.includes('wilds_stream_bridge_redesign.jpg'));
+  assert.ok(REGION_SECTIONS[0][3].imageSrc.includes('wilds_clearing_shrine_redesign.jpg'));
+
+  for (const sec of REGION_SECTIONS[0]) {
+    const rel = sec.imageSrc.replace(/^\//, '');
+    assert.ok(fs.existsSync(path.join(process.cwd(), rel)), `Missing redesigned Level 1 asset: ${rel}`);
+  }
+
+  const forestBridgePts = REGION_SECTIONS[0][2].waypoints.filter((w) => w.terrain === 'bridge');
+  assert.ok(forestBridgePts.length >= 3 && forestBridgePts.every((w) => w.bottomPct >= 25.0));
+});
+
+// 33.13 Redesigned Level 3 Abandoned Environment & Cross-Level Arc-Length Pacing Parity
+test('33.13 Redesigned Level 3 Abandoned Environment', 'Uses redesigned abandoned ruins art on disk with viaduct bridge & cross-level pacing parity', () => {
+  assert.ok(REGION_SECTIONS[2][0].imageSrc.includes('ruins_entrance_redesign.jpg'));
+  assert.ok(REGION_SECTIONS[2][1].imageSrc.includes('ruins_courtyard_redesign.jpg'));
+  assert.ok(REGION_SECTIONS[2][3].imageSrc.includes('ruins_sanctuary_arch_redesign.jpg'));
+
+  for (const sec of REGION_SECTIONS[2]) {
+    const rel = sec.imageSrc.replace(/^\//, '');
+    assert.ok(fs.existsSync(path.join(process.cwd(), rel)), `Missing redesigned Level 3 asset: ${rel}`);
+  }
+
+  const viaductPts = REGION_SECTIONS[2][2].waypoints.filter((w) => w.terrain === 'bridge');
+  assert.ok(viaductPts.length >= 3 && viaductPts.every((w) => w.bottomPct >= 44.0));
+
+  // Verify Level 3 total arc length is comparable to Levels 1 & 2 (not compressed to 100%)
+  const l3Arc = buildArcLengthLut(2, 0, 1, 96).totalArcLengthPct;
+  assert.ok(l3Arc >= 300, `Level 3 total arc length (${l3Arc.toFixed(1)}) should match full-journey scale`);
+});
+
+// 33.14 Redesigned Level 4 Mountain & Waterfall Environment
+test('33.14 Redesigned Level 4 Mountain & Waterfall Environment', 'Uses redesigned mountain descent & waterfall viewpoint art on disk with bridge & cross-level parity', () => {
+  assert.ok(REGION_SECTIONS[3][0].imageSrc.includes('highlands_ridge_descent_redesign.jpg'));
+  assert.ok(REGION_SECTIONS[3][1].imageSrc.includes('highlands_waterfall_pass_redesign.jpg'));
+  assert.ok(REGION_SECTIONS[3][3].imageSrc.includes('highlands_waterfall_viewpoint_redesign.jpg'));
+
+  for (const sec of REGION_SECTIONS[3]) {
+    const rel = sec.imageSrc.replace(/^\//, '');
+    assert.ok(fs.existsSync(path.join(process.cwd(), rel)), `Missing redesigned Level 4 asset: ${rel}`);
+  }
+
+  const l4BridgePts = REGION_SECTIONS[3][2].waypoints.filter((w) => w.terrain === 'bridge');
+  assert.ok(l4BridgePts.length >= 3 && l4BridgePts.every((w) => w.bottomPct >= 42.0));
+  const l4Arc = buildArcLengthLut(3, 0, 1, 96).totalArcLengthPct;
+  assert.ok(l4Arc >= 300, `Level 4 total arc length (${l4Arc.toFixed(1)}) should match full-journey scale`);
+});
+
+// 33.15 Level 1 Exact 2-2-1 Obstacle Distribution & Jump vs Break Persistence
+test('33.15 Level 1 2-2-1 Obstacles & Jump/Break', 'Level 1 places 2, 2, and 1 obstacles across its 3 progressions (total 5); jump keeps obstacle intact, break removes it', () => {
+  const visuals = LOCATIONS[0].obstacles.map((o) => o.visualType);
+
+  for (const seed of [101, 777, 2026]) {
+    const nodes = buildLocationNodes(seed, 0);
+    const p0 = buildLevel1ProgressionObstacles(seed, 0, nodes, visuals);
+    const p1 = buildLevel1ProgressionObstacles(seed, 1, nodes, visuals);
+    const p2 = buildLevel1ProgressionObstacles(seed, 2, nodes, visuals);
+
+    assert.equal(p0.length, 2, `Seed ${seed} Progression 1 must have exactly 2 obstacles`);
+    assert.equal(p1.length, 2, `Seed ${seed} Progression 2 must have exactly 2 obstacles`);
+    assert.equal(p2.length, 1, `Seed ${seed} Progression 3 must have exactly 1 obstacle`);
+    assert.equal(p0.length + p1.length + p2.length, 5, `Seed ${seed} total Forest obstacles must be 5`);
+  }
+
+  // Jumping keeps obstacle intact (`staysIntactBehind: true`), breaking destroys it (`staysIntactBehind: false`)
+  const jumpEnd = evaluateObstacleChoreography('jump_over_thorn', getObstacleDurationMs('jump_over_thorn'));
+  assert.equal(jumpEnd.staysIntactBehind, true);
+
+  const breakEnd = evaluateObstacleChoreography('strike_break_log', getObstacleDurationMs('strike_break_log'), 'sword');
+  assert.equal(breakEnd.staysIntactBehind, false);
+  assert.equal(breakEnd.obstacleOpacity, 0);
+});
+
+// 33.16 Battle Section Continuity & Sequential Full-Route Traversal
+test('33.16 Battle Section & Sequential Continuity', 'BattleArena resolves the exact section of the encountered node and full-route sampling is continuous', () => {
+  for (const seed of [101, 501, 901, 2026]) {
+    const nodes = buildLocationNodes(seed, 0);
+    for (let cursor = 0; cursor < nodes.length; cursor++) {
+      const battleSec = getSectionForNodeCursor(0, cursor, nodes.length, nodes);
+      const actualSec = sampleRouteAt(0, nodes[cursor].targetT!).sectionIndex;
+      assert.equal(
+        battleSec.sectionIndex,
+        actualSec,
+        `Seed ${seed} node ${cursor} battle section (${battleSec.sectionIndex}) must match actual route section (${actualSec})`
+      );
+    }
+  }
 });
 
 console.log(JSON.stringify(results, null, 2));
