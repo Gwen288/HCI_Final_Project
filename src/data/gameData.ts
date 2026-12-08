@@ -137,6 +137,16 @@ export const ENEMY_SPRITE_IMAGES = {
   wolf: '/assets/aistudio/Magenta_Shadow_Dire_Wolf_cb39920f.png',
   guardian: '/assets/aistudio/Vine-Covered_Stone_Guardian_e8f9546f.png',
   owl: '/assets/aistudio/owl_fe8a5740.png',
+  spider: '/assets/enemies/rune_spider.png',
+  vine_plant: '/assets/enemies/carnivorous_vine_plant.png',
+  rune_beast: '/assets/enemies/crimson_rune_beast.png',
+  crystal_scorpion: '/assets/enemies/crystal_scorpion.png',
+  fiery_boar: '/assets/enemies/fiery_mane_boar.png',
+  flame_drake: '/assets/enemies/flame_spined_drake.png',
+  hooded_wraith: '/assets/enemies/hooded_wraith.png',
+  swamp_horror: '/assets/enemies/swampwood_horror.png',
+  lavender_stag: '/assets/enemies/lavender_stag_spirit.png',
+  serpent_dragon: '/assets/enemies/serpent_dragon.png',
 } as const;
 
 export type EnemySpriteKey = keyof typeof ENEMY_SPRITE_IMAGES;
@@ -147,6 +157,7 @@ export interface RandomizedEnemyVariant {
   namesByLocation: [string, string, string, string];
   enemyClass: string;
   lore: string;
+  suitedLocations: readonly (0 | 1 | 2 | 3)[];
 }
 
 export const RANDOMIZED_ENEMY_VARIANTS: readonly RandomizedEnemyVariant[] = [
@@ -156,6 +167,7 @@ export const RANDOMIZED_ENEMY_VARIANTS: readonly RandomizedEnemyVariant[] = [
     namesByLocation: ['Canopy Owlin', 'Hollow Starowl', 'Sunwing Owl', 'Celestial Owlbear'],
     enemyClass: 'Leaf-Plumed Sentinel',
     lore: 'Sharp-eyed woodland owl armored in vibrant forest plumage and a glowing amber crest.',
+    suitedLocations: [0, 1, 2, 3],
   },
   {
     spriteKey: 'mushroom',
@@ -163,6 +175,7 @@ export const RANDOMIZED_ENEMY_VARIANTS: readonly RandomizedEnemyVariant[] = [
     namesByLocation: ['Sporecap Prowler', 'Gloomcap Wisp', 'Dune Myconid', 'Frostcap Fiend'],
     enemyClass: 'Spore Stalker',
     lore: 'Fierce fungal fiend surging forward with volatile spore bursts.',
+    suitedLocations: [0, 1, 2, 3],
   },
   {
     spriteKey: 'wolf',
@@ -170,6 +183,7 @@ export const RANDOMIZED_ENEMY_VARIANTS: readonly RandomizedEnemyVariant[] = [
     namesByLocation: ['Bramble Dire Wolf', 'Mire Shadow Wolf', 'Ridge Fang Hound', 'Astral Void Hound'],
     enemyClass: 'Shadow Prowler',
     lore: 'Swift crimson-eyed wolf hunting travelers across broken Waystone trails.',
+    suitedLocations: [0, 1, 2, 3],
   },
   {
     spriteKey: 'guardian',
@@ -177,10 +191,94 @@ export const RANDOMIZED_ENEMY_VARIANTS: readonly RandomizedEnemyVariant[] = [
     namesByLocation: ['Elder Barkback', 'Mossstone Warden', 'Obsidian Sentinel', 'Aether Sovereign'],
     enemyClass: 'Stone Colossus',
     lore: 'Ancient rune-carved monolith sentinel that tests every Walker before the shrine.',
+    suitedLocations: [0, 1, 2, 3],
+  },
+  {
+    spriteKey: 'vine_plant',
+    visualType: 'vine_plant',
+    namesByLocation: ['Briar Maw Trap', 'Cavern Snapvine', 'Sunbaked Mawroot', 'Frostvine Devourer'],
+    enemyClass: 'Carnivorous Flora',
+    lore: 'Coiled predatory vine-bloom snapping its thorny jaws across overgrown forest trails.',
+    suitedLocations: [0],
+  },
+  {
+    spriteKey: 'fiery_boar',
+    visualType: 'fiery_boar',
+    namesByLocation: ['Ember-Crest Boar', 'Mire Tusk Charger', 'Cinderback Tusker', 'Highland Flameboar'],
+    enemyClass: 'Tusked Charger',
+    lore: 'Rune-branded wild boar with a blazing crimson mane and heavy bone tusks.',
+    suitedLocations: [0, 2],
+  },
+  {
+    spriteKey: 'swamp_horror',
+    visualType: 'swamp_horror',
+    namesByLocation: ['Mossbark Stalker', 'Gloomroot Horror', 'Blightwood Fiend', 'Mistwood Lurker'],
+    enemyClass: 'Luminescent Treant',
+    lore: 'Timber-limbed woodland horror glowing with eerie chartreuse moss and fungal spores.',
+    suitedLocations: [0, 1],
+  },
+  {
+    spriteKey: 'lavender_stag',
+    visualType: 'lavender_stag',
+    namesByLocation: ['Mistveil Stag', 'Crystalhart Spirit', 'Duskglade Stag', 'Starlit Aether Stag'],
+    enemyClass: 'Spectral Cervid',
+    lore: 'Graceful spirit stag crowned in luminous lavender antlers and flowing mist.',
+    suitedLocations: [0, 3],
+  },
+  {
+    spriteKey: 'spider',
+    visualType: 'spider',
+    namesByLocation: ['Thicket Rune Spider', 'Cavern Rune Weaver', 'Obsidian Rune Arachnid', 'Summit Fang Weaver'],
+    enemyClass: 'Armored Arachnid',
+    lore: 'Chitin-plated arachnid etched with glowing crimson runes and razor mandibles.',
+    suitedLocations: [1, 2],
+  },
+  {
+    spriteKey: 'crystal_scorpion',
+    visualType: 'crystal_scorpion',
+    namesByLocation: ['Moss Crystal Crawler', 'Amethyst Shard Scorpion', 'Sandstone Crystal Tail', 'Glacier Shard Stinger'],
+    enemyClass: 'Crystal Carapace',
+    lore: 'Cavern scorpion armored in dark mineral plates and glowing violet crystal claws.',
+    suitedLocations: [1],
+  },
+  {
+    spriteKey: 'hooded_wraith',
+    visualType: 'hooded_wraith',
+    namesByLocation: ['Hollow Shade', 'Gloomwater Wraith', 'Ashen Veil Specter', 'Starfall Phantom'],
+    enemyClass: 'Spectral Haunt',
+    lore: 'Tattered violet-cloaked phantom drifting silently above mist-shrouded trails.',
+    suitedLocations: [1, 3],
+  },
+  {
+    spriteKey: 'flame_drake',
+    visualType: 'flame_drake',
+    namesByLocation: ['Canopy Wyvern', 'Hollow Ashdrake', 'Ember-Spined Drake', 'Skycrest Flamewing'],
+    enemyClass: 'Winged Drake',
+    lore: 'Horned winged drake descending from high cliffs with blazing amber spines.',
+    suitedLocations: [2, 3],
+  },
+  {
+    spriteKey: 'serpent_dragon',
+    visualType: 'serpent_dragon',
+    namesByLocation: ['Moss Coil Wyrm', 'Gloomscale Serpent', 'Sunset Ridge Wyrm', 'Astral Scale Serpent'],
+    enemyClass: 'Crested Wyrm',
+    lore: 'Gold-crested violet serpent dragon coiling fiercely across ancient stoneways.',
+    suitedLocations: [2, 3],
+  },
+  {
+    spriteKey: 'rune_beast',
+    visualType: 'rune_beast',
+    namesByLocation: ['Bramblehorn Beast', 'Cavern Fanghorn', 'Crimson Rune Stalker', 'Peak Antlered Fiend'],
+    enemyClass: 'Horned Predator',
+    lore: 'Armored crimson-antlered predator marked with blazing sigils and jagged claws.',
+    suitedLocations: [2, 3],
   },
 ];
 
 export function resolveEnemySpriteKey(visualType: string): EnemySpriteKey {
+  if (visualType in ENEMY_SPRITE_IMAGES) {
+    return visualType as EnemySpriteKey;
+  }
   if (
     visualType === 'owl' ||
     visualType === 'owlin' ||

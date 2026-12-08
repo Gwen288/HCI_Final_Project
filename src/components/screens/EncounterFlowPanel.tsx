@@ -125,17 +125,27 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
     };
   }, []);
 
-  // Stage 1 ('approaching') -> Stage 2 ('player_speaks') once enemy settles on trail
+  // Stage 1 ('approaching') -> Stage 2 ('player_speaks') ONLY after enemy has landed & settled
+  const landingSoundPlayedRef = useRef(false);
+  useEffect(() => {
+    landingSoundPlayedRef.current = false;
+  }, [encounterKey]);
+
   useEffect(() => {
     if (phase !== 'approaching') return;
 
-    const delayMs = entranceSettled ? 220 : 1450;
+    if (entranceSettled && !landingSoundPlayedRef.current) {
+      landingSoundPlayedRef.current = true;
+      audioFx.playSpeechCue(conversation.enemyVoiceKey, state.soundEnabled);
+    }
+
+    const delayMs = entranceSettled ? 460 : 3600;
     const timer = window.setTimeout(() => {
       setPhase((curr) => (curr === 'approaching' ? advanceEncounterPhase(curr) : curr));
     }, delayMs);
 
     return () => window.clearTimeout(timer);
-  }, [phase, entranceSettled]);
+  }, [phase, entranceSettled, conversation.enemyVoiceKey, state.soundEnabled]);
 
   // Stage 2 & Stage 3 voice cue playback (manual player-controlled pacing; never auto-advances)
   useEffect(() => {
@@ -237,12 +247,10 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
           data-speaker-side={isPlayerTurn ? 'left' : 'right'}
           className="pointer-events-auto relative w-full max-w-2xl pt-4 sm:pt-5"
         >
-          {/* Main horizontal RPG dialogue panel (adapts padding to alternate left/right speaker portrait) */}
+          {/* Main horizontal RPG dialogue panel with BOTH character profiles framed on opposite sides facing each other */}
           <div
-            className={`relative rounded-2xl bg-[#0E1613]/92 backdrop-blur-md border shadow-[0_12px_32px_rgba(0,0,0,0.65)] pt-3 pb-2.5 sm:pt-3.5 sm:pb-3 space-y-2 ${
-              isPlayerTurn
-                ? 'border-amber-400/50 pl-[96px] sm:pl-[132px] pr-3.5 sm:pr-5'
-                : 'border-rose-400/50 pl-3.5 sm:pl-5 pr-[96px] sm:pr-[132px]'
+            className={`relative rounded-2xl bg-[#0E1613]/92 backdrop-blur-md border shadow-[0_12px_32px_rgba(0,0,0,0.65)] pt-3 pb-2.5 sm:pt-3.5 sm:pb-3 pl-[96px] sm:pl-[128px] pr-[96px] sm:pr-[128px] space-y-2 ${
+              isPlayerTurn ? 'border-amber-400/50' : 'border-rose-400/50'
             }`}
           >
             <div
@@ -329,33 +337,40 @@ export const EncounterFlowPanel: React.FC<EncounterFlowPanelProps> = ({
             </div>
           </div>
 
-          {/* Alternating overlapping speaker portrait: LEFT for player, RIGHT for enemy */}
+          {/* Left speaker portrait: Player character facing right toward enemy */}
           <div
-            className={`absolute top-0 z-10 w-[86px] h-[94px] sm:w-[116px] sm:h-[124px] rounded-2xl border-2 shadow-[0_8px_24px_rgba(0,0,0,0.7)] overflow-hidden flex items-end justify-center p-1 pointer-events-none ${
+            className={`absolute top-0 left-0 sm:-left-1.5 z-10 w-[84px] h-[92px] sm:w-[112px] sm:h-[120px] rounded-2xl border-2 shadow-[0_8px_24px_rgba(0,0,0,0.7)] overflow-hidden flex items-end justify-center p-1 pointer-events-none transition-all duration-200 ${
               isPlayerTurn
-                ? 'left-0 sm:-left-1.5 bg-[#0B120F]/95 border-amber-400/65'
-                : 'right-0 sm:-right-1.5 bg-[#191113]/95 border-rose-400/65'
+                ? 'bg-[#0B120F]/95 border-amber-400/80 scale-100 opacity-100'
+                : 'bg-[#0B120F]/80 border-[#E7DEC8]/20 scale-95 opacity-75'
             }`}
           >
-            {isPlayerTurn ? (
-              <CharacterArt
-                characterId={charId}
-                stage={state.growthStage}
-                equippedWeaponId={state.equippedWeaponId}
-                pose="idle"
-                facing="right"
-                disablePoseCss
-                className="w-full h-full"
-              />
-            ) : (
-              <EnemyArt
-                visualType={enemy.visualType}
-                pose="idle"
-                facing="left"
-                disableCssAnim
-                className="w-full h-full"
-              />
-            )}
+            <CharacterArt
+              characterId={charId}
+              stage={state.growthStage}
+              equippedWeaponId={state.equippedWeaponId}
+              pose="idle"
+              facing="right"
+              disablePoseCss
+              className="w-full h-full"
+            />
+          </div>
+
+          {/* Right speaker portrait: Enemy character facing left toward player */}
+          <div
+            className={`absolute top-0 right-0 sm:-right-1.5 z-10 w-[84px] h-[92px] sm:w-[112px] sm:h-[120px] rounded-2xl border-2 shadow-[0_8px_24px_rgba(0,0,0,0.7)] overflow-hidden flex items-end justify-center p-1 pointer-events-none transition-all duration-200 ${
+              !isPlayerTurn
+                ? 'bg-[#191113]/95 border-rose-400/80 scale-100 opacity-100'
+                : 'bg-[#191113]/80 border-[#E7DEC8]/20 scale-95 opacity-75'
+            }`}
+          >
+            <EnemyArt
+              visualType={enemy.visualType}
+              pose="idle"
+              facing="left"
+              disableCssAnim
+              className="w-full h-full"
+            />
           </div>
         </div>
       </div>

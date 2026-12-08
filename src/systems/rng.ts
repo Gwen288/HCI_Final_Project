@@ -109,9 +109,12 @@ export function buildLocationNodes(
       ENCOUNTER_SEQUENCE_PATTERNS[patternPoolIndices[locationIndex % patternPoolIndices.length]];
   }
 
-  // Shuffle the full enemy archetype pool (mushroom, wolf, owl, guardian)
+  // Shuffle the environment-appropriate enemy archetype pool
   const enemyRng = createRng((runSeed ^ ((locationIndex + 1) * 1597334677)) >>> 0);
-  const variantPool = [...RANDOMIZED_ENEMY_VARIANTS];
+  const suitedPool = RANDOMIZED_ENEMY_VARIANTS.filter((v) =>
+    v.suitedLocations.includes(locationIndex)
+  );
+  const variantPool = [...(suitedPool.length > 0 ? suitedPool : RANDOMIZED_ENEMY_VARIANTS)];
   for (let i = variantPool.length - 1; i > 0; i--) {
     const j = Math.floor(enemyRng() * (i + 1));
     [variantPool[i], variantPool[j]] = [variantPool[j], variantPool[i]];

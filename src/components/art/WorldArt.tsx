@@ -10,6 +10,7 @@ import {
   resolveEnemySpriteKey,
 } from '../../data/gameData';
 import { ChestOpeningFrame } from '../../systems/chestChoreography';
+import type { EnemyEntranceFrame } from '../../systems/enemyEncounterChoreography';
 import { EnemyAlertState, HidingCoverType } from '../../systems/hidingChoreography';
 import { ObstacleDef, TravelPace, WeaponDef } from '../../types/game';
 import { TransparentSprite } from './TransparentSprite';
@@ -127,8 +128,177 @@ interface EnemyArtProps {
   headYawDeg?: number;
   alertState?: EnemyAlertState;
   disableCssAnim?: boolean;
+  entranceFrame?: EnemyEntranceFrame;
+  hideShadow?: boolean;
   className?: string;
 }
+
+/**
+ * Articulated flying-to-landing rig for winged enemies (`owl`, `flame_drake`):
+ * drives real upstroke/downstroke wingbeats, braking flare, leg/talon extension,
+ * touchdown compression, and smooth wing folding into the grounded sprite.
+ */
+const FlyingCreatureRig: React.FC<{
+  species: 'owl' | 'flame_drake';
+  facing: 'left' | 'right';
+  frame: EnemyEntranceFrame;
+  opacity: number;
+}> = ({ species, facing, frame, opacity }) => {
+  const beatRad = frame.wingBeatRad ?? 0;
+  const amp = frame.wingAmplitude ?? 0.9;
+  const fold = frame.wingFoldProgress ?? 0;
+  const legExt = frame.legExtension ?? 0.2;
+  const headTurn = frame.headTurnDeg ?? 0;
+  const isDrake = species === 'flame_drake';
+
+  // Sinusoidal wing flap (-1 = full downstroke, +1 = full upstroke) attenuated as wings fold
+  const flapSin = Math.sin(beatRad) * amp * (1 - fold * 0.85);
+  const spread = 1 - fold * 0.78;
+  const wingTipY = 44 - flapSin * 30 * spread + fold * 22;
+  const wingMidY = 42 - flapSin * 18 * spread + fold * 12;
+  const backWingTipY = 42 - flapSin * 26 * spread + fold * 20;
+  const wingTipX = 96 - fold * 28;
+  const backWingTipX = 88 - fold * 26;
+
+  // Legs tuck backward in flight and extend down toward the trail surface on approach
+  const legAngleDeg = (1 - legExt) * -42;
+  const legReach = 10 + legExt * 14;
+
+  const palette = isDrake
+    ? {
+        bodyMain: '#7F1D1D',
+        bodyBelly: '#DC2626',
+        spine: '#F59E0B',
+        wingOuter: '#450A0A',
+        wingMembrane: '#B91C1C',
+        wingTrim: '#F97316',
+        eye: '#FDE047',
+        beakOrSnout: '#F59E0B',
+        talon: '#FCD34D',
+      }
+    : {
+        bodyMain: '#6B4C35',
+        bodyBelly: '#E7D8C3',
+        spine: '#475569',
+        wingOuter: '#4B3626',
+        wingMembrane: '#8C6849',
+        wingTrim: '#C7B299',
+        eye: '#FBBF24',
+        beakOrSnout: '#D97706',
+        talon: '#D97706',
+      };
+
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      className={`w-full h-full overflow-visible ${facing === 'right' ? '-scale-x-100' : ''}`}
+      style={{ opacity }}
+      aria-hidden="true"
+    >
+      {/* Far wing (behind torso) */}
+      <g style={{ transformOrigin: '58px 54px' }}>
+        <path
+          d={`M 58 54 Q ${(58 + backWingTipX) * 0.5} ${wingMidY - 4} ${backWingTipX} ${backWingTipY} L ${
+            backWingTipX - 10
+          } ${backWingTipY + 12} Q 68 62 56 64 Z`}
+          fill={palette.wingOuter}
+          stroke={palette.wingTrim}
+          strokeWidth="1.2"
+          opacity="0.92"
+        />
+      </g>
+
+      {/* Tail feathers / drake tail */}
+      {isDrake ? (
+        <path
+          d="M 66 72 Q 92 78 104 68 Q 92 84 68 80 Z"
+          fill={palette.bodyMain}
+          stroke={palette.spine}
+          strokeWidth="1.2"
+        />
+      ) : (
+        <path
+          d="M 68 74 L 92 84 L 86 90 L 64 80 Z"
+          fill={palette.wingOuter}
+          stroke={palette.wingTrim}
+          strokeWidth="1"
+        />
+      )}
+
+      {/* Articulated Legs & Talons extending for touchdown */}
+      <g
+        transform={`translate(52, 76) rotate(${legAngleDeg.toFixed(1)})`}
+        stroke={palette.talon}
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        fill="none"
+      >
+        <line x1="-4" y1="0" x2="-6" y2={legReach} />
+        <path d={`M -6 ${legReach} L -12 ${legReach + 4} M -6 ${legReach} L -6 ${legReach + 5} M -6 ${legReach} L -1 ${legReach + 4}`} />
+        <line x1="6" y1="0" x2="5" y2={legReach} />
+        <path d={`M 5 ${legReach} L -1 ${legReach + 4} M 5 ${legReach} L 5 ${legReach + 5} M 5 ${legReach} L 10 ${legReach + 4}`} />
+      </g>
+
+      {/* Torso */}
+      <ellipse cx="54" cy="64" rx="19" ry="16" fill={palette.bodyMain} />
+      <ellipse cx="48" cy="67" rx="12" ry="12" fill={palette.bodyBelly} opacity="0.9" />
+      {isDrake && (
+        <path
+          d="M 50 48 L 56 42 L 60 49 L 67 45 L 69 53"
+          fill={palette.spine}
+          opacity="0.9"
+        />
+      )}
+
+      {/* Head with subtle post-landing look */}
+      <g
+        style={{
+          transform: `rotate(${headTurn.toFixed(1)}deg)`,
+          transformOrigin: '42px 46px',
+        }}
+      >
+        <circle cx="40" cy="44" r={isDrake ? 11 : 12.5} fill={palette.bodyMain} />
+        {!isDrake && (
+          <>
+            <path d="M 32 34 L 28 27 L 36 33 Z" fill={palette.wingOuter} />
+            <path d="M 46 33 L 51 27 L 48 35 Z" fill={palette.wingOuter} />
+            <circle cx="36" cy="43" r="4.5" fill="#FFFBEB" />
+            <circle cx="35.5" cy="43" r="2.6" fill={palette.eye} />
+            <circle cx="35" cy="43" r="1.2" fill="#0F172A" />
+            <polygon points="27,45 33,43 32,48" fill={palette.beakOrSnout} />
+          </>
+        )}
+        {isDrake && (
+          <>
+            <path d="M 42 35 L 52 26 L 47 38 Z" fill={palette.spine} />
+            <path d="M 24 44 L 34 40 L 35 49 L 25 48 Z" fill={palette.bodyMain} />
+            <circle cx="35" cy="42" r="2.5" fill={palette.eye} />
+            <circle cx="34.5" cy="42" r="1.1" fill="#0F172A" />
+          </>
+        )}
+      </g>
+
+      {/* Near wing (in front of torso) */}
+      <g style={{ transformOrigin: '54px 56px' }}>
+        <path
+          d={`M 52 56 Q ${(52 + wingTipX) * 0.5} ${wingMidY} ${wingTipX} ${wingTipY} Q ${
+            wingTipX - 12
+          } ${wingTipY + 18} 64 68 Q 56 66 52 56 Z`}
+          fill={palette.wingMembrane}
+          stroke={palette.wingTrim}
+          strokeWidth="1.5"
+        />
+        <path
+          d={`M 54 58 Q ${(54 + wingTipX) * 0.48} ${wingMidY + 5} ${wingTipX - 6} ${wingTipY + 6}`}
+          fill="none"
+          stroke={palette.wingTrim}
+          strokeWidth="1.2"
+          opacity="0.7"
+        />
+      </g>
+    </svg>
+  );
+};
 
 export const EnemyArt: React.FC<EnemyArtProps> = ({
   visualType,
@@ -139,6 +309,8 @@ export const EnemyArt: React.FC<EnemyArtProps> = ({
   headYawDeg = 0,
   alertState,
   disableCssAnim = false,
+  entranceFrame,
+  hideShadow = false,
   className = 'w-28 h-28',
 }) => {
   const animClass = disableCssAnim
@@ -152,29 +324,52 @@ export const EnemyArt: React.FC<EnemyArtProps> = ({
   const spriteKey = resolveEnemySpriteKey(visualType);
   const src = ENEMY_SPRITE_IMAGES[spriteKey];
 
-  const alt =
-    spriteKey === 'owl'
-      ? 'Forest Sentinel Owl'
-      : spriteKey === 'guardian'
-      ? 'Vine-Covered Stone Guardian'
-      : spriteKey === 'wolf'
-      ? 'Shadow Dire Wolf'
-      : 'Mushroom Fiend';
+  const ENEMY_ALT_LABELS: Record<string, string> = {
+    owl: 'Forest Sentinel Owl',
+    guardian: 'Vine-Covered Stone Guardian',
+    wolf: 'Shadow Dire Wolf',
+    mushroom: 'Mushroom Fiend',
+    spider: 'Rune-Marked Spider',
+    vine_plant: 'Carnivorous Vine Plant',
+    rune_beast: 'Crimson Rune Beast',
+    crystal_scorpion: 'Crystal-Backed Scorpion',
+    fiery_boar: 'Fiery-Mane Boar',
+    flame_drake: 'Flame-Spined Drake',
+    hooded_wraith: 'Hooded Mist Wraith',
+    swamp_horror: 'Swampwood Horror',
+    lavender_stag: 'Lavender Stag Spirit',
+    serpent_dragon: 'Wingless Serpent Dragon',
+  };
+  const alt = ENEMY_ALT_LABELS[spriteKey] ?? 'Trail Guardian';
 
-  // Wolf and Owl PNGs face right in source artwork; flip horizontally when facing left toward hero
-  const facesRightNatively = spriteKey === 'wolf' || spriteKey === 'owl';
+  // Mushroom and Guardian face left natively; Wolf, Owl, and all 10 Extra_Enemies PNGs face right in source artwork
+  const facesRightNatively = spriteKey !== 'mushroom' && spriteKey !== 'guardian';
   const shouldFlipX = facing === 'right' ? !facesRightNatively : facesRightNatively;
-  const stepLiftPx = Math.abs(stridePhase) * 4.5;
-  const stepTiltDeg = stridePhase * 3.8 + leanDeg + headYawDeg * 0.18;
+  const isWingedRigActive =
+    (spriteKey === 'owl' || spriteKey === 'flame_drake') &&
+    Boolean(entranceFrame?.flightStage) &&
+    (entranceFrame?.spriteBlend ?? 1) < 1;
+  const rigOpacity = isWingedRigActive ? Math.max(0, 1 - (entranceFrame?.spriteBlend ?? 0)) : 0;
+  const spriteOpacity = isWingedRigActive ? entranceFrame?.spriteBlend ?? 1 : 1;
+  const stepLiftPx = isWingedRigActive ? 0 : Math.abs(stridePhase) * 4.5;
+  const crouchScaleY = entranceFrame?.settleCompression
+    ? 1 - entranceFrame.settleCompression * 0.1
+    : 1;
+  const stepTiltDeg =
+    (isWingedRigActive ? 0 : stridePhase * 3.8) +
+    leanDeg +
+    (headYawDeg + (entranceFrame?.headTurnDeg ?? 0)) * 0.18;
 
   return (
     <div className={`relative inline-flex items-end justify-center ${animClass} ${className}`}>
       {/* Ground shadow & animated stepping paw/foot cues so enemy physically walks */}
-      <div
-        aria-hidden="true"
-        className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-[78%] h-3 rounded-full bg-black/45 blur-[3px] pointer-events-none"
-      />
-      {Math.abs(stridePhase) > 0.08 && (
+      {!hideShadow && (
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-[78%] h-3 rounded-full bg-black/45 blur-[3px] pointer-events-none"
+        />
+      )}
+      {!isWingedRigActive && Math.abs(stridePhase) > 0.08 && (
         <div
           aria-hidden="true"
           className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 flex items-center gap-3 pointer-events-none z-0"
@@ -209,17 +404,31 @@ export const EnemyArt: React.FC<EnemyArtProps> = ({
       <div
         className="relative z-10 w-full h-full"
         style={{
-          transform: `translate3d(0, ${-stepLiftPx}px, 0) rotate(${stepTiltDeg.toFixed(2)}deg)`,
+          transform: `translate3d(0, ${-stepLiftPx}px, 0) scaleY(${crouchScaleY.toFixed(
+            3
+          )}) rotate(${stepTiltDeg.toFixed(2)}deg)`,
           transformOrigin: 'bottom center',
         }}
       >
-        <TransparentSprite
-          src={src}
-          alt={alt}
-          className={`w-full h-full object-contain object-bottom drop-shadow-[0_3px_6px_rgba(15,23,42,0.3)] ${
-            shouldFlipX ? '-scale-x-100' : ''
-          }`}
-        />
+        {isWingedRigActive && (spriteKey === 'owl' || spriteKey === 'flame_drake') && entranceFrame && (
+          <div className="absolute inset-0 w-full h-full pointer-events-none">
+            <FlyingCreatureRig
+              species={spriteKey}
+              facing={facing}
+              frame={entranceFrame}
+              opacity={rigOpacity}
+            />
+          </div>
+        )}
+        <div className="w-full h-full" style={{ opacity: spriteOpacity }}>
+          <TransparentSprite
+            src={src}
+            alt={alt}
+            className={`w-full h-full object-contain object-bottom drop-shadow-[0_3px_6px_rgba(15,23,42,0.3)] ${
+              shouldFlipX ? '-scale-x-100' : ''
+            }`}
+          />
+        </div>
       </div>
     </div>
   );

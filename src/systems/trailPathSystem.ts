@@ -617,7 +617,7 @@ export function getSectionForNodeCursor(
   locationIndex: 0 | 1 | 2 | 3,
   nodeCursor: number,
   totalNodes = 8,
-  nodes?: ReadonlyArray<TrailNode>
+  nodes?: TrailNode[]
 ): EnvironmentSectionDef {
   const node = nodes && nodeCursor >= 0 && nodeCursor < nodes.length ? nodes[nodeCursor] : undefined;
   const t = node?.targetT ?? node?.stopT ?? nodeCursorToPathT(nodeCursor, totalNodes, nodes);

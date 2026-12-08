@@ -1,3 +1,5 @@
+import type { EnemySpriteKey } from '../data/gameData';
+
 let audioCtx: AudioContext | null = null;
 
 function getAudioContext(): AudioContext | null {
@@ -217,10 +219,7 @@ export type VoiceSpeakerKind =
   | 'kaelen'
   | 'lyra'
   | 'orin'
-  | 'owl'
-  | 'wolf'
-  | 'guardian'
-  | 'mushroom';
+  | EnemySpriteKey;
 
 export interface VoiceSynthesisProfile {
   speaker: VoiceSpeakerKind;
@@ -311,6 +310,116 @@ const VOICE_PROFILES: Record<VoiceSpeakerKind, VoiceSynthesisProfile> = {
     harmonicWave: 'sine',
     harmonicRatio: 2.0,
     gainPeak: 0.034,
+  },
+  spider: {
+    speaker: 'spider',
+    baseHz: 580,
+    pitchOffsets: [0, 48, -32, 62, -18],
+    syllableMs: 68,
+    gapMs: 32,
+    wave: 'square',
+    harmonicWave: 'triangle',
+    harmonicRatio: 1.75,
+    gainPeak: 0.026,
+  },
+  vine_plant: {
+    speaker: 'vine_plant',
+    baseHz: 260,
+    pitchOffsets: [0, -18, 28, -12, 16],
+    syllableMs: 118,
+    gapMs: 46,
+    wave: 'triangle',
+    harmonicWave: 'sine',
+    harmonicRatio: 1.5,
+    gainPeak: 0.034,
+  },
+  rune_beast: {
+    speaker: 'rune_beast',
+    baseHz: 102,
+    pitchOffsets: [0, -14, 18, -22, -8],
+    syllableMs: 140,
+    gapMs: 48,
+    wave: 'sawtooth',
+    harmonicWave: 'triangle',
+    harmonicRatio: 0.75,
+    gainPeak: 0.038,
+  },
+  crystal_scorpion: {
+    speaker: 'crystal_scorpion',
+    baseHz: 640,
+    pitchOffsets: [0, 74, -40, 92, 24],
+    syllableMs: 74,
+    gapMs: 34,
+    wave: 'sine',
+    harmonicWave: 'triangle',
+    harmonicRatio: 2.25,
+    gainPeak: 0.032,
+  },
+  fiery_boar: {
+    speaker: 'fiery_boar',
+    baseHz: 126,
+    pitchOffsets: [0, 22, -18, 14, -26],
+    syllableMs: 115,
+    gapMs: 38,
+    wave: 'sawtooth',
+    harmonicWave: 'triangle',
+    harmonicRatio: 0.5,
+    gainPeak: 0.04,
+  },
+  flame_drake: {
+    speaker: 'flame_drake',
+    baseHz: 142,
+    pitchOffsets: [0, 34, -12, 46, -20],
+    syllableMs: 155,
+    gapMs: 52,
+    wave: 'sawtooth',
+    harmonicWave: 'sine',
+    harmonicRatio: 1.498,
+    gainPeak: 0.04,
+  },
+  hooded_wraith: {
+    speaker: 'hooded_wraith',
+    baseHz: 335,
+    pitchOffsets: [0, -28, 16, -42, -18],
+    syllableMs: 165,
+    gapMs: 60,
+    wave: 'sine',
+    harmonicWave: 'sine',
+    harmonicRatio: 1.25,
+    gainPeak: 0.032,
+  },
+  swamp_horror: {
+    speaker: 'swamp_horror',
+    baseHz: 78,
+    pitchOffsets: [0, -10, 8, -16],
+    syllableMs: 195,
+    gapMs: 68,
+    wave: 'triangle',
+    harmonicWave: 'sawtooth',
+    harmonicRatio: 0.5,
+    gainPeak: 0.044,
+  },
+  lavender_stag: {
+    speaker: 'lavender_stag',
+    baseHz: 390,
+    pitchOffsets: [0, 26, -14, 38, -8],
+    syllableMs: 148,
+    gapMs: 54,
+    wave: 'sine',
+    harmonicWave: 'triangle',
+    harmonicRatio: 1.498,
+    gainPeak: 0.034,
+  },
+  serpent_dragon: {
+    speaker: 'serpent_dragon',
+    baseHz: 168,
+    pitchOffsets: [0, -22, 30, -16, 24],
+    syllableMs: 138,
+    gapMs: 46,
+    wave: 'sawtooth',
+    harmonicWave: 'sine',
+    harmonicRatio: 1.33,
+    gainPeak: 0.038,
   },
 };
 

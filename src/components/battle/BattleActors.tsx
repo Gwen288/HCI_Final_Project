@@ -108,9 +108,9 @@ export const BattleEnemyActor: React.FC<BattleEnemyActorProps> = ({
 }) => {
   const spriteKey = resolveEnemySpriteKey(visualType);
   const src = ENEMY_SPRITE_IMAGES[spriteKey];
-  const isOwl = spriteKey === 'owl';
-  // Both Wolf and Owl sprites face right in source PNGs -> flip horizontally to face hero on left
-  const shouldFlipLeft = spriteKey === 'wolf' || spriteKey === 'owl';
+  const isOwl = spriteKey === 'owl' || spriteKey === 'flame_drake';
+  // Mushroom and Guardian face left natively; Wolf, Owl, and all 10 Extra_Enemies PNGs face right -> flip horizontally to face hero on left
+  const shouldFlipLeft = spriteKey !== 'mushroom' && spriteKey !== 'guardian';
 
   const strideHop = Math.abs(enemyFrame.stridePhase) * -4;
 

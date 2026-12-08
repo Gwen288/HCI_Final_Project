@@ -228,29 +228,28 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
   const heroSample = sampleRouteAt(locationIndex, heroPathT);
   const activeSection = getSectionAtGlobalT(locationIndex, heroPathT);
 
-  // Seamless crossfade between section artworks when crossing connected section boundaries
-  const [displayedArt, setDisplayedArt] = useState(activeSection.imageSrc);
-  const [previousArt, setPreviousArt] = useState<string | null>(null);
-  const [crossfadeActive, setCrossfadeActive] = useState(false);
+  // Synchronous section artwork & camera snap: never render the hero on the previous section's sky/artwork
+  const prevSectionIndexRef = useRef(activeSection.sectionIndex);
+  const prevSectionArtRef = useRef(activeSection.imageSrc);
+  const sectionChangedThisRender =
+    prevSectionIndexRef.current !== activeSection.sectionIndex ||
+    prevSectionArtRef.current !== activeSection.imageSrc;
+  const [sectionVeilActive, setSectionVeilActive] = useState(false);
 
   useEffect(() => {
-    if (activeSection.imageSrc === displayedArt) return;
-    setPreviousArt(displayedArt);
-    setDisplayedArt(activeSection.imageSrc);
-    setCrossfadeActive(true);
+    const changed =
+      prevSectionIndexRef.current !== activeSection.sectionIndex ||
+      prevSectionArtRef.current !== activeSection.imageSrc;
+    prevSectionIndexRef.current = activeSection.sectionIndex;
+    prevSectionArtRef.current = activeSection.imageSrc;
+    if (!changed) return;
 
+    setSectionVeilActive(true);
     const rafId = requestAnimationFrame(() => {
-      setCrossfadeActive(false);
+      setSectionVeilActive(false);
     });
-    const cleanupTimer = window.setTimeout(() => {
-      setPreviousArt(null);
-    }, 680);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.clearTimeout(cleanupTimer);
-    };
-  }, [activeSection.imageSrc, displayedArt]);
+    return () => cancelAnimationFrame(rafId);
+  }, [activeSection.sectionIndex, activeSection.imageSrc]);
 
   // Memory-conscious preloading: warm ONLY the current & immediately next section artwork
   useEffect(() => {
@@ -720,31 +719,33 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
           height: `${cam.worldHeightPx}px`,
           transform: `translate3d(${cam.offsetX}px, ${cam.offsetY}px, 0)`,
           transition:
-            isActiveWalk || obstacleChoreo !== null || isCinematicHiding || isCinematicRest
+            sectionChangedThisRender ||
+            isActiveWalk ||
+            obstacleChoreo !== null ||
+            isCinematicHiding ||
+            isCinematicRest
               ? 'none'
               : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
-        {/* Previous section artwork kept briefly during cross-section dissolve */}
-        {previousArt && (
-          <img
-            src={previousArt}
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="absolute inset-0 w-full h-full object-fill pointer-events-none"
-          />
-        )}
-
-        {/* Active connected section artwork */}
+        {/* Active connected section artwork rendered synchronously so hero feet always match the visible path */}
         <img
-          src={displayedArt}
+          src={activeSection.imageSrc}
           alt={`${loc.name} — ${activeSection.name}`}
           referrerPolicy="no-referrer"
           draggable={false}
-          className="absolute inset-0 w-full h-full object-fill pointer-events-none transition-opacity duration-700 ease-out"
-          style={{ opacity: crossfadeActive ? 0.08 : 1 }}
+          className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+        />
+
+        {/* Brief atmospheric mist veil during section switches (never exposes hero over old section sky) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none transition-opacity duration-300 ease-out"
+          style={{
+            backgroundColor: loc.groundColor,
+            opacity: sectionVeilActive ? 0.32 : 0,
+            zIndex: 35,
+          }}
         />
 
         {/* Midground drifting atmospheric particles/light shafts (subtle parallax separation) */}
@@ -1014,30 +1015,57 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
             const eScale = ent ? layout.targetScale * ent.scale : layout.targetScale;
             const eJump = ent ? ent.jumpPx : 0;
             const eOpacity = ent ? ent.opacity : 1;
+            const isAirborne = Boolean(ent && ent.offsetBottom > 0.5);
+            const groundShadowScale = ent
+              ? Math.max(0.35, 1 - ent.offsetBottom / 40) * layout.targetScale
+              : layout.targetScale;
+            const groundShadowOpacity = ent
+              ? Math.max(0.18, 0.55 - ent.offsetBottom / 65) * eOpacity
+              : 0.45;
 
             return (
-              <div
-                className="absolute pointer-events-none"
-                style={{
-                  left: `${ex}%`,
-                  bottom: `${eb}%`,
-                  opacity: eOpacity,
-                  transform: `translate3d(0, ${-eJump}px, 0) translateX(-50%) scale(${eScale})`,
-                  transformOrigin: 'bottom center',
-                  zIndex: 16,
-                }}
-              >
-                <div style={{ width: `${heroBoxPx}px`, height: `${heroBoxPx}px` }}>
-                  <EnemyArt
-                    visualType={activeEnemyVisual}
-                    facing={ent?.facing ?? 'left'}
-                    stridePhase={ent?.stridePhase ?? 0}
-                    leanDeg={ent?.leanDeg ?? 0}
-                    disableCssAnim={Boolean(ent && !ent.settled)}
-                    className="w-full h-full"
+              <>
+                {isAirborne && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute pointer-events-none rounded-full bg-black/55 blur-[4px]"
+                    style={{
+                      left: `${ex}%`,
+                      bottom: `${layout.targetBottom}%`,
+                      width: `${Math.round(heroBoxPx * 0.72)}px`,
+                      height: '12px',
+                      opacity: groundShadowOpacity,
+                      transform: `translateX(-50%) scale(${groundShadowScale.toFixed(3)})`,
+                      transformOrigin: 'center',
+                      zIndex: 15,
+                    }}
                   />
+                )}
+                <div
+                  className="absolute pointer-events-none"
+                  style={{
+                    left: `${ex}%`,
+                    bottom: `${eb}%`,
+                    opacity: eOpacity,
+                    transform: `translate3d(0, ${-eJump}px, 0) translateX(-50%) scale(${eScale})`,
+                    transformOrigin: 'bottom center',
+                    zIndex: 16,
+                  }}
+                >
+                  <div style={{ width: `${heroBoxPx}px`, height: `${heroBoxPx}px` }}>
+                    <EnemyArt
+                      visualType={activeEnemyVisual}
+                      facing={ent?.facing ?? 'left'}
+                      stridePhase={ent?.stridePhase ?? 0}
+                      leanDeg={ent?.leanDeg ?? 0}
+                      disableCssAnim={Boolean(ent && !ent.settled)}
+                      entranceFrame={ent ?? undefined}
+                      hideShadow={isAirborne}
+                      className="w-full h-full"
+                    />
+                  </div>
                 </div>
-              </div>
+              </>
             );
           })()
         ) : null}
@@ -1230,14 +1258,12 @@ export const TrailStageViewport: React.FC<TrailStageViewportProps> = ({
         windStrength={atmosphere?.windStrength ?? 0.25}
       />
 
-      {/* Soft atmospheric veil pulse during section crossfade */}
-      {previousArt && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 z-25 pointer-events-none bg-gradient-to-b from-white/10 via-white/5 to-transparent transition-opacity duration-500"
-          style={{ opacity: crossfadeActive ? 0.55 : 0 }}
-        />
-      )}
+      {/* Soft atmospheric veil pulse during section transition */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-25 pointer-events-none bg-gradient-to-b from-white/10 via-white/5 to-transparent transition-opacity duration-300"
+        style={{ opacity: sectionVeilActive ? 0.45 : 0 }}
+      />
 
       {/* Screen-pinned HUD overlay slot */}
       {children}

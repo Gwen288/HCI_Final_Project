@@ -42,6 +42,7 @@ import {
   getEncounterConversation,
   getEncounterDialogue,
   getEnemyEntranceDurationMs,
+  getEnemyEntranceStyle,
   getInitialEncounterPhase,
   skipEncounterDialogue,
 } from './enemyEncounterChoreography';
@@ -2973,6 +2974,122 @@ test('33.16 Battle Section & Sequential Continuity', 'BattleArena resolves the e
         `Seed ${seed} node ${cursor} battle section (${battleSec.sectionIndex}) must match actual route section (${actualSec})`
       );
     }
+  }
+});
+
+// 33.17 Extra Enemies Library Integration
+test('33.17 Extra Enemies Library Integration', 'All 14 enemy sprites exist on disk, match location suitability, have species choreography, dialogue, and voice profiles', () => {
+  const expectedKeys = [
+    'owl',
+    'guardian',
+    'wolf',
+    'mushroom',
+    'spider',
+    'vine_plant',
+    'rune_beast',
+    'crystal_scorpion',
+    'fiery_boar',
+    'flame_drake',
+    'hooded_wraith',
+    'swamp_horror',
+    'lavender_stag',
+    'serpent_dragon',
+  ] as const;
+
+  // 1. All 14 sprite PNGs exist on disk and resolve cleanly
+  for (const key of expectedKeys) {
+    const relPath = ENEMY_SPRITE_IMAGES[key];
+    assert.ok(relPath, `Missing ENEMY_SPRITE_IMAGES entry for ${key}`);
+    const fullPath = path.join(process.cwd(), 'public', relPath.replace(/^\//, ''));
+    assert.ok(fs.existsSync(fullPath), `Missing enemy sprite file on disk: ${fullPath}`);
+    assert.equal(resolveEnemySpriteKey(key), key);
+    const voice = getVoiceProfile(key);
+    assert.equal(voice.speaker, key);
+    assert.ok(voice.baseHz > 0);
+  }
+
+  // 2. Winged Flame-Spined Drake uses swoop_sky aerial descent -> landing -> settled
+  assert.equal(getEnemyEntranceStyle('flame_drake'), 'swoop_sky');
+  assert.equal(getEnemyEntranceStyle('hooded_wraith'), 'swoop_sky');
+  assert.equal(getEnemyEntranceStyle('fiery_boar'), 'stalk_edge');
+  assert.equal(getEnemyEntranceStyle('swamp_horror'), 'march_path');
+  assert.equal(getEnemyEntranceStyle('vine_plant'), 'spring_brush');
+
+  const drakeDur = getEnemyEntranceDurationMs('flame_drake');
+  const drakeMid = evaluateEnemyEntranceFrame('flame_drake', drakeDur * 0.35);
+  const drakeEnd = evaluateEnemyEntranceFrame('flame_drake', drakeDur);
+  assert.ok(drakeMid.offsetBottom > 4, 'flame_drake should descend from the air during swoop_sky');
+  assert.equal(drakeEnd.offsetBottom, 0, 'flame_drake should land on the ground by end of entrance');
+  assert.equal(drakeEnd.settled, true);
+
+  // 3. Species-specific dialogue exists for all 14 species
+  const seenLines = new Set<string>();
+  for (const key of expectedKeys) {
+    const conv = getEncounterConversation({
+      characterId: 'kaelen',
+      locationIndex: 0,
+      enemy: {
+        id: `test_${key}`,
+        slotIndex: 1,
+        name: `Test ${key}`,
+        enemyClass: 'Scout',
+        difficultyLabel: 'Scout',
+        visualType: key,
+        requiredCells: 3,
+        xpReward: 40,
+        lore: '',
+      },
+      enemySlot: 1,
+    });
+    assert.equal(conv.enemyVoiceKey, key);
+    assert.ok(conv.enemyLine.length > 10);
+    assert.ok(!seenLines.has(conv.enemyLine), `Duplicate encounter line for ${key}`);
+    seenLines.add(conv.enemyLine);
+  }
+
+  // 4. Environment suitability: crystal_scorpion only in loc 1, vine_plant only in loc 0
+  for (const seed of [101, 202, 303, 404, 505]) {
+    const loc0Enemies = buildLocationNodes(seed, 0).map((n) => n.enemyVisualType).filter(Boolean);
+    const loc3Enemies = buildLocationNodes(seed, 3).map((n) => n.enemyVisualType).filter(Boolean);
+    assert.ok(!loc0Enemies.includes('crystal_scorpion'), 'crystal_scorpion should not spawn in Forest (loc 0)');
+    assert.ok(!loc3Enemies.includes('vine_plant'), 'vine_plant should not spawn in Highlands (loc 3)');
+  }
+});
+
+// 33.18 Flying Enemy Multi-Stage Flight-to-Landing Choreography
+test('33.18 Flying Enemy Flight-to-Landing Sequence', 'Owl and Flame-Spined Drake execute flying -> braking -> touchdown -> wing-folding -> idle continuously', () => {
+  for (const species of ['owl', 'flame_drake'] as const) {
+    const dur = getEnemyEntranceDurationMs(species);
+    assert.ok(dur >= 2000, `${species} flight-to-landing duration should be >= 2000ms`);
+
+    const fFlyA = evaluateEnemyEntranceFrame(species, dur * 0.15);
+    const fFlyB = evaluateEnemyEntranceFrame(species, dur * 0.42);
+    assert.equal(fFlyA.flightStage, 'flying');
+    assert.equal(fFlyB.flightStage, 'flying');
+    assert.ok(fFlyA.offsetX > fFlyB.offsetX, `${species} must physically move forward during flight`);
+    assert.ok(fFlyA.offsetBottom > fFlyB.offsetBottom, `${species} must descend gradually during flight`);
+    assert.ok((fFlyA.wingAmplitude ?? 0) > 0.8 && (fFlyB.wingBeatRad ?? 0) > (fFlyA.wingBeatRad ?? 0));
+
+    const fBrake = evaluateEnemyEntranceFrame(species, dur * 0.68);
+    assert.equal(fBrake.flightStage, 'braking');
+    assert.ok((fBrake.legExtension ?? 0) > 0.4, `${species} must extend legs/talons during braking`);
+
+    const fTouch = evaluateEnemyEntranceFrame(species, dur * 0.82);
+    assert.equal(fTouch.flightStage, 'touchdown');
+    assert.equal(fTouch.offsetX, 0);
+    assert.equal(fTouch.offsetBottom, 0);
+    assert.ok((fTouch.settleCompression ?? 0) > 0, `${species} must compress/settle on touchdown`);
+
+    const fFold = evaluateEnemyEntranceFrame(species, dur * 0.93);
+    assert.equal(fFold.flightStage, 'folding');
+    assert.ok((fFold.wingFoldProgress ?? 0) > 0.5, `${species} wings must fold after touchdown`);
+    assert.ok((fFold.spriteBlend ?? 0) > 0, `${species} must blend smoothly into grounded pose`);
+
+    const fIdle = evaluateEnemyEntranceFrame(species, dur);
+    assert.equal(fIdle.flightStage, 'idle');
+    assert.equal(fIdle.settled, true);
+    assert.equal(fIdle.wingFoldProgress, 1);
+    assert.equal(fIdle.spriteBlend, 1);
   }
 });
 
