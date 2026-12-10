@@ -2977,6 +2977,81 @@ test('33.16 Battle Section & Sequential Continuity', 'BattleArena resolves the e
   }
 });
 
+// 33.19 Dynamic Battle Strike Count Matches Enemy Energy-Cell Requirement
+test('33.19 Dynamic Battle Strike Count', 'Automatic battle performs exact hero strike count matching enemy requiredCells and keeps enemy alive until final strike', () => {
+  // Verify across explicit requirements (3, 6, 8) and all configured enemies in LOCATIONS
+  const cases: Array<{ locationIndex: 0 | 1 | 2 | 3; enemyName: string; requiredCells: number }> = [
+    { locationIndex: 0, enemyName: 'Sample 3-Cell Enemy', requiredCells: 3 },
+    { locationIndex: 1, enemyName: 'Sample 6-Cell Enemy', requiredCells: 6 },
+    { locationIndex: 2, enemyName: 'Sample 8-Cell Enemy', requiredCells: 8 },
+    ...LOCATIONS.flatMap((loc) =>
+      loc.enemies.map((e) => ({
+        locationIndex: loc.index,
+        enemyName: e.name,
+        requiredCells: e.requiredCells,
+      }))
+    ),
+  ];
+
+  for (const c of cases) {
+    const tl = buildBattleTimeline({
+      locationIndex: c.locationIndex,
+      willWin: true,
+      charId: 'kaelen',
+      charName: 'Kaelen',
+      enemyName: c.enemyName,
+      weapon: NORMAL_WEAPONS[0],
+      totalPower: 10,
+      requiredCells: c.requiredCells,
+    });
+
+    const heroBeats = tl.beats.filter((b) => b.kind === 'hero_attack');
+    assert.equal(
+      heroBeats.length,
+      c.requiredCells,
+      `${c.enemyName} (${c.requiredCells} cells) must receive exactly ${c.requiredCells} strikes, got ${heroBeats.length}`
+    );
+    assert.equal(tl.requiredStrikes, c.requiredCells);
+
+    // Every strike must be a distinct, non-overlapping animation window
+    for (let i = 0; i < heroBeats.length; i++) {
+      const b = heroBeats[i];
+      assert.ok(b.endMs - b.startMs >= 600, `Strike ${i + 1} duration too short (${b.endMs - b.startMs}ms)`);
+      if (i > 0) {
+        assert.ok(b.startMs >= heroBeats[i - 1].endMs, 'Strikes must not overlap');
+      }
+    }
+
+    // Enemy must remain alive (> 0 HP) right before the final strike's contactMs
+    const finalBeat = heroBeats[heroBeats.length - 1];
+    assert.equal(finalBeat.isFinisher, true);
+    const justBeforeFinal = evaluateBattleFrame(tl, Math.max(0, finalBeat.contactMs - 1));
+    assert.ok(
+      justBeforeFinal.enemyHp > 0,
+      `${c.enemyName} died before final strike #${c.requiredCells} (hp=${justBeforeFinal.enemyHp})`
+    );
+
+    // Immediately upon the final strike's contactMs, enemy HP reaches 0
+    const atFinal = evaluateBattleFrame(tl, finalBeat.contactMs);
+    assert.equal(atFinal.enemyHp, 0, `${c.enemyName} must reach 0 HP on final strike #${c.requiredCells}`);
+  }
+
+  // Edge case: losing battle keeps enemy alive and defeats hero
+  const loseTl = buildBattleTimeline({
+    locationIndex: 1,
+    willWin: false,
+    charId: 'kaelen',
+    charName: 'Kaelen',
+    enemyName: 'Crystal Warden',
+    weapon: NORMAL_WEAPONS[0],
+    totalPower: 5,
+    requiredCells: 7,
+  });
+  const loseEnd = evaluateBattleFrame(loseTl, loseTl.totalDurationMs);
+  assert.equal(loseEnd.heroHp, 0);
+  assert.ok(loseEnd.enemyHp > 0);
+});
+
 // 33.17 Extra Enemies Library Integration
 test('33.17 Extra Enemies Library Integration', 'All 14 enemy sprites exist on disk, match location suitability, have species choreography, dialogue, and voice profiles', () => {
   const expectedKeys = [

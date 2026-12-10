@@ -72,6 +72,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         enemyName: enemy.name,
         weapon,
         totalPower,
+        requiredCells: enemy.requiredCells,
       }),
     [
       state.currentLocationIndex,
@@ -79,6 +80,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       charId,
       charDef.name,
       enemy.name,
+      enemy.requiredCells,
       weapon,
       totalPower,
     ]

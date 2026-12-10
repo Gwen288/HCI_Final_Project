@@ -167,6 +167,7 @@ export interface BattleTimeline {
   beats: BattleBeat[];
   totalDurationMs: number;
   willWin: boolean;
+  requiredStrikes: number;
   weaponStyle: WeaponStyle;
   attackStyle: WeaponAttackStyle;
   profile: WeaponAnimationProfile;
@@ -324,8 +325,13 @@ export function buildBattleTimeline(params: {
   enemyName: string;
   weapon: WeaponDef | null;
   totalPower: number;
+  requiredCells?: number;
 }): BattleTimeline {
-  const { locationIndex, willWin, charName, enemyName, weapon, totalPower } = params;
+  const { locationIndex, willWin, charName, enemyName, weapon, totalPower, requiredCells } = params;
+  const strikeCount = Math.max(
+    1,
+    Math.round(typeof requiredCells === 'number' && Number.isFinite(requiredCells) ? requiredCells : 3)
+  );
   const profile = getWeaponAnimationProfile(weapon);
   const attackStyle = profile.style;
   const weaponStyle = getWeaponStyle(weapon);
@@ -358,10 +364,13 @@ export function buildBattleTimeline(params: {
 
   // Pace scaling: crisper with higher speed/power while keeping full visual readability
   const tempoFactor = Math.max(0.86, 1 - Math.min(0.14, totalPower * 0.004));
+  const multiStrikeScale =
+    willWin && strikeCount > 5 ? Math.max(0.68, 1 - (strikeCount - 5) * 0.025) : 1;
 
   const addHeroBeat = (weight: AttackWeight, dmg: number, isFinisher: boolean) => {
     const baseDur = weight === 'light' ? 1050 : weight === 'medium' ? 1280 : 1500;
-    const dur = Math.round(baseDur * tempoFactor * profile.durationMultiplier);
+    const scale = isFinisher ? 1 : multiStrikeScale;
+    const dur = Math.round(baseDur * tempoFactor * profile.durationMultiplier * scale);
     const contactMs = cursor + Math.round(dur * profile.contactU);
     const actionVerb = getHeroActionVerb(attackStyle, weight);
     const weightTag =
@@ -406,11 +415,33 @@ export function buildBattleTimeline(params: {
   };
 
   if (willWin) {
-    addHeroBeat('light', 22, false);
-    addEnemyBeat('medium', 18, false);
-    addHeroBeat('medium', 34, false);
-    addEnemyBeat('light', 14, false);
-    addHeroBeat('heavy', 44, true);
+    const baseDmg = Math.max(1, Math.floor(100 / strikeCount));
+    const finalDmg = Math.max(1, 100 - baseDmg * (strikeCount - 1));
+    const midIndex = Math.floor((strikeCount - 1) / 2);
+
+    for (let i = 0; i < strikeCount; i++) {
+      const isLast = i === strikeCount - 1;
+      const weight: AttackWeight = isLast
+        ? 'heavy'
+        : i === 0 && strikeCount >= 3
+        ? 'light'
+        : i % 2 === 1
+        ? 'medium'
+        : 'light';
+      const dmg = isLast ? finalDmg : baseDmg;
+      addHeroBeat(weight, dmg, isLast);
+
+      // Interleave enemy counter-attacks naturally without crowding strikes or defeating the hero
+      if (!isLast) {
+        if (strikeCount >= 3 && i === 0) {
+          addEnemyBeat('medium', 16, false);
+        } else if (strikeCount >= 4 && i === midIndex && midIndex !== 0) {
+          addEnemyBeat('light', 14, false);
+        } else if (strikeCount >= 9 && i === strikeCount - 3) {
+          addEnemyBeat('light', 12, false);
+        }
+      }
+    }
   } else {
     addHeroBeat('light', 14, false);
     addEnemyBeat('medium', 32, false);
@@ -440,6 +471,7 @@ export function buildBattleTimeline(params: {
     beats,
     totalDurationMs: cursor,
     willWin,
+    requiredStrikes: willWin ? strikeCount : 2,
     weaponStyle,
     attackStyle,
     profile,
@@ -475,7 +507,7 @@ export function evaluateBattleFrame(
   for (const b of beats) {
     if (clampedMs >= b.contactMs) {
       if (b.kind === 'hero_attack') {
-        enemyHp = b.isFinisher && willWin ? 0 : Math.max(willWin ? 12 : 42, enemyHp - b.damage);
+        enemyHp = b.isFinisher && willWin ? 0 : Math.max(willWin ? 1 : 42, enemyHp - b.damage);
       } else if (b.kind === 'enemy_attack') {
         heroHp = b.isFinisher && !willWin ? 0 : Math.max(willWin ? 35 : 20, heroHp - b.damage);
       }
